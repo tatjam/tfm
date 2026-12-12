@@ -11,8 +11,16 @@
 # coordinates are to be considered Gaussian.
 
 
-# At this point we are pretty much a delta function
-κ_MAX = 1e8
+
+# At this point we are pretty much a delta function, this is the limit for fitted
+# Von Mises so they don't cause numerical issues
+κ_MAX = 1e14
+
+# For κ above this, it's sampled as a normal to avoid numerical issues
+κ_GAUSS = 1e9
+
+# For κ below this, it's clamped. For our purposes, it's already uniform
+κ_MIN = 1e-3
 
 struct GaussVonMises{
     T<:Real,
@@ -93,11 +101,13 @@ function Base.rand(rng::AbstractRNG, d::GaussVonMises)
     # θ is constructed from α, the action of β on z, and the action of Γ in z
     Θ = d.α + dot(z, d.β) + 0.5 * dot(z, d.Γ, z)
 
+    κ = clamp(d.κ, κ_MIN, κ_MAX)
+
     # Note: Distributions.jl VonMises is always centered on the mean, so
     # we "unwrap" so it lives on [-π, π)
-    # TODO: Not sure if unwrapping is needed?
-    # vm = mod(rand(rng, VonMises(Θ, d.κ)) + π, 2π) - π
-    vm = rand(rng, VonMises(Θ, min(d.κ, κ_MAX)))
+    
+    # Note the fallback to Gaussian as VonMises sampling becomes finicky at small κ
+    vm = κ > κ_GAUSS ? Θ + randn(rng) / sqrt(κ) : rand(rng, VonMises(Θ, κ))
     return SA[x...; vm]
 end
 

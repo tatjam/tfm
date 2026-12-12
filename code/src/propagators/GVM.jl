@@ -231,8 +231,8 @@ function gvm_propagate(
 ) where {T}
     ablate in (:none, :gamma, :second_order) ||
         error("ablate must be :none, :gamma or :second_order, got $ablate")
-    kappa in (:transfer, :constant, :matched) ||
-        error("kappa must be :transfer, :constant or :matched, got $kappa")
+    kappa in (:transfer, :constant, :matched, :marginal) ||
+        error("kappa must be :transfer, :constant, :matched or :marginal, got $kappa")
     n = length(dist.μ)
     L = n + 1
     N = 2L + 1
@@ -349,11 +349,22 @@ function gvm_propagate(
         # absorbs through the ν-induced Euclidean motion. Hence κ' = κ/c²
         # (inert when c ≈ 1, e.g. short propagation steps).
         end_κ = if kappa === :transfer
-            c = c₀ - dot(β_est, end_A \ g)
-            isfinite(c) && abs(c) > 1e-3 ? dist.κ / c^2 : dist.κ
+            if dist.κ > κ_GAUSS
+                # κ huge: the η = √(3/κ) node pairs sit far below the ODE
+                # solver noise, the formula below just jumps wildly in
+                # magnitude and causes issues, so persist kappa.
+                dist.κ
+            else
+                c = c₀ - dot(β_est, end_A \ g)
+                isfinite(c) && abs(c) > 1e-3 ? dist.κ / c^2 : dist.κ
+            end
         elseif kappa === :constant
             # Original Horwood-Poore formulation: κ is conserved.
             dist.κ
+        elseif kappa === :marginal
+            # Match κ' to the resultant of the sigma point
+            C = sum(sigma.W[i] * exp(im * endpoints[i][L]) for i = 1:N)
+            resultant_to_kappa(abs(C))
         else
             # Match κ' to the angular residuals of the sigma points around
             # the estimated surface via the resultant length
@@ -427,8 +438,9 @@ end
 Slopes is either :ad (automatic differentaition) or :nodes (via UT like method).
 Ablate is :none, :gamma (drop the surface curvature Γ′) or :second_order
 (linearize f, dropping all curvature).
-Kappa is :transfer (κ′ = κ/c²), :constant (κ′ = κ, paper original) or
-:matched (match κ′ to the sigma-point angular residuals).
+Kappa is :transfer (κ′ = κ/c²), :constant (κ′ = κ, paper original),
+:matched (match κ′ to the sigma-point angular residuals) or :marginal
+(match κ′ to the resultant of the propagated angular values).
 """
 function run_gvm(
     p::ForceModel,
