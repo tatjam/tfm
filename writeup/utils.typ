@@ -29,3 +29,15 @@
 
 
 #let comp = math.class("binary", scale(70%, $circle$))
+
+#let expec(body) = $#math.op($bb(E)$) lr([#body])$
+#let econd(var, cond) = $#math.op($bb(E)$)lr([#var|#cond])$
+
+#let cov = math.op("Cov")
+#let iid = math.op("i.i.d.")
+
+#let gauss = math.op($cal(N)$)
+
+#let D = math.upright("D")
+
+#let idx(elem, i) = $elem^((#i))$
