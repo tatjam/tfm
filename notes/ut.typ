@@ -154,7 +154,7 @@ además de que $W_i = W_(i + n)$,
 
 $
   sum_(i=0)^(2n) idx(W, i) idx(X_k, i) = idx(W, 0) idx(X_k, 0) + sum_(i=1)^n idx(W, i) (idx(X_k, i) + idx(X_k, i+n)) = \
-  = idx(W, 0) μ_0 + 2 sum_(i = 1)^n idx(W, i) μ_k = μ_k sum_(i=0)^(2n) idx(W, i)
+  = idx(W, 0) μ_k + 2 sum_(i = 1)^n idx(W, i) μ_k = μ_k sum_(i=0)^(2n) idx(W, i)
 $
 
 Por lo tanto concluimos que $sum_i idx(W, i) = 1$. No necesariamente imponemos pesos positivos, como discutiremos más adelante.
@@ -185,9 +185,7 @@ $
   idx(W, 0) = 1 - 2n / (2(n + κ)) = κ / (n + κ).
 $
 
-Esta elección de pesos garantiza además que todos los momentos de orden impar (media, asimetría, etc...) coincidan para cualquier distribución @julierNewMethodNonlinear2000. La elección de la raiz cuadrada utilizada y de $κ$ afectan a los momentos de orden par (curtosis por ejemplo), excepto a la covarianza.
-
-Notamos que $κ$ puede tomar cualquier valor excepto $κ = -n$.
+Notamos que $κ > -n$ para que los pesos sean reales y no aparezcan divisiones por cero.
 
 
 === Propagación
@@ -207,7 +205,7 @@ $
 y de la covarianza
 
 $
-  hat(P)_(k+1) = sum_i idx(W, i) (idx(Y_(k+1), i) - μ_(k+1)) (idx(Y_(k+1), i) - μ_(k+1))^TT.
+  hat(P)_(k+1) = sum_i idx(W, i) (idx(Y_(k+1), i) - hat(μ)_(k+1)) (idx(Y_(k+1), i) - hat(μ)_(k+1))^TT.
 $
 
 El método se puede continuar utilizando, regenerando los puntos sigma a partir de la nueva media y covarianza. En un método de Kalman completo, se realizaría el ajuste de ambos con las nuevas mediciones antes de proceder.
@@ -317,7 +315,7 @@ $
 
 == La aproximación errónea del remuestreo
 
-Asumamos, de forma errónea, que la distribución es Gaussiana en todos los pasos. Esto nos permite aplicar el lema de Stein a la expresión $cov(θ_k, ω(a_0))$, ignorando la linealidad de la actualización de $θ$ en este modelo simplificado. Entonces, de forma general, podríamos escribir
+Asumamos, de forma errónea, que la distribución es Gaussiana multivariable en todos los pasos. Esto nos permite aplicar el lema de Stein a la expresión $cov(θ_k, ω(a_0))$, ignorando la linealidad de la actualización de $θ$ en este modelo simplificado. Entonces, de forma general, podríamos escribir
 
 $
   cov(a_0, ω(a_0)) = c & = idx(P_k, a a) expec(w'(a_0)) quad "y" \
@@ -334,8 +332,8 @@ Entonces
 
 $
   idx(tilde(P)_(k+1), θ θ) = idx(P_k, θ θ) + 2 dt cov(θ_k, ω(a_0)) + V dt^2 \
-  = idx(P_k, θ θ) + 2 c dt idx(P_k, a θ) / idx(P_k, a a) + V dt^2 = \
-  = idx(P_k, θ θ) + 2 c dt (idx(P_0, a θ) + c k dt) / idx(P_0, a a) + V dt^2,
+  = idx(tilde(P)_k, θ θ) + 2 c dt idx(P_k, a θ) / idx(P_k, a a) + V dt^2 = \
+  = idx(tilde(P)_k, θ θ) + 2 c dt (idx(P_0, a θ) + c k dt) / idx(P_0, a a) + V dt^2,
 $
 
 realizando la suma
@@ -368,12 +366,40 @@ $
   V - c² / idx(P_0, a a) >= 0
 $
 
-ya que $cov(a_0, a_0) > 0$. Concluimos por tanto que asumir la distribución Gaussiana siempre va a subestimar la covarianza real en el término $idx(P_k, θ θ)$.
+ya que $cov(a_0, a_0) > 0$. Concluimos por tanto que asumir la distribución Gaussiana va a subestimar la covarianza real en el término $idx(P_k, θ θ)$.
 
 #example[Experimento numérico de la degradación por remuestreo][
-  Consideremos el sistema particular $ω(a) = sqrt(1 / a^3)$, con $a_0 = 95$ y $θ_0 = 0$ la solución exacta se puede obtener fácilmente,
+  Consideremos el sistema particular $ω(a) = sqrt(1 / a^3)$, con $μ_0 = mat(95, 0)^TT$ y $P_0 = mat(5, 0; 0, 0.01)$. Para que los momentos de $ω(a_0)$ sean finitos, tomemos $a_0$ lognormal con media $μ_a = 95$ y varianza $s^2 = 5$, independiente de $θ_0$ (de media $0$ y varianza $0.01$). Definiendo
 
-  $$
+  $
+    η = ln(1 + s^2 / μ_a^2), quad ν = ln(μ_a) - η/2,
+  $
+
+  la solución exacta se puede obtener fácilmente:
+
+  $
+    m = expec(ω(a_0)) = expec(a_0^(-3/2)) = exp(-3/2 ν + 9/8 η) ≈ 1.08110 ⋅ 10^(-3),
+  $
+
+  $
+    c = cov(a_0, ω(a_0)) = exp(-1/2 ν + 1/8 η) - μ_a m ≈ -8.52909 ⋅ 10^(-5),
+  $
+
+  $
+    V = cov(ω(a_0), ω(a_0)) = exp(-3 ν + 9/2 η) - m^2 ≈ 1.45743 ⋅ 10^(-9),
+  $
+
+  $
+    d = cov(θ_0, ω(a_0)) = 0.
+  $
+
+  En efecto,
+
+  $
+    V - c^2 / idx(P_0, a a) ≈ 2.52040 ⋅ 10^(-12) > 0,
+  $
+
+  por lo que se cumple estrictamente la desigualdad de Cauchy-Schwarz.
 ]
 
 #pagebreak()
