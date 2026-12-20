@@ -160,19 +160,34 @@ def main():
 
     fig, ax_err = plt.subplots(figsize=(8, 4.5), constrained_layout=True)
 
-    # k = 0 gives zero error for every approximation, so use k >= 1 on a
-    # logarithmic error axis; this also makes the tiny one-shot UT error
-    # visible alongside the closure and sequential UT errors.
-    sk = ks[1:]
-    ax_err.plot(sk, exact[1:] - closure[1:], "--", label="exact - closure", lw=1.6)
-    ax_err.plot(sk, exact[1:] - ut_theta[1:], label="exact - sequential UT", lw=2.0)
+    # k=0 and k=1 give zero closure error; use k >= 2 on log-log axes.
+    # All three errors scale as k^2, so they become straight, separated lines.
+    sk = ks[2:]
+    # Put the dashed closure curve on top; it is almost indistinguishable
+    # from the sequential UT curve with kappa=1.
     ax_err.plot(
         sk,
-        exact[1:] - oneshot_theta[1:],
+        exact[2:] - ut_theta[2:],
+        label="exact - sequential UT",
+        lw=2.4,
+        alpha=0.65,
+    )
+    ax_err.plot(
+        sk,
+        exact[2:] - closure[2:],
+        "--",
+        label="exact - closure",
+        lw=1.8,
+        zorder=4,
+    )
+    ax_err.plot(
+        sk,
+        exact[2:] - oneshot_theta[2:],
         "-.",
         label="exact - one-shot UT",
         lw=1.6,
     )
+    ax_err.set_xscale("log")
     ax_err.set_yscale("log")
     ax_err.set_xlabel(r"step $k$")
     ax_err.set_ylabel(r"$P^{\theta\theta}_{\mathrm{exact}}-P^{\theta\theta}_k$")
