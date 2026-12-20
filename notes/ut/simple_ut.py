@@ -15,10 +15,10 @@ so that exp(a_0) has mean 95 and variance 5.
 
 This script implements the simplest possible UT:
   * n = 2 state dimensions,
-  * kappa = 0 (so the central weight W_0 is zero),
+  * kappa = 1 (n + kappa = 3, the 3-point Gauss-Hermite / Gaussian-moment
+    choice for n = 2),
   * Cholesky square root A A^T = P,
-  * 2n + 1 = 5 sigma points, of which the four symmetric points have
-    weight 1 / (2n) = 1/4.
+  * 2n + 1 = 5 sigma points: center weight W_0 = 1/3, outer weights 1/6.
 
 It compares the resulting theta-theta covariance against:
   * the exact closed form from notes/ut.typ, and
@@ -60,12 +60,12 @@ def omega(a):
     return np.exp(-1.5 * a)
 
 
-def ut_step(mu, P, dt, kappa=0.0):
+def ut_step(mu, P, dt, kappa=1.0):
     """One simplest-UT step for the model above.
 
     n = len(mu) = 2, alpha = 1, beta = 0 is irrelevant for the covariance.
-    With kappa = 0: W_0 = 0 and W_i = 1/(2n) = 1/4 for the four symmetric
-    sigma points.
+    With kappa = 1 and n = 2: W_0 = 1/3 and W_i = 1/6 for each of the
+    four symmetric sigma points (n + kappa = 3).
     """
     n = len(mu)
     kappa = float(kappa)
@@ -97,7 +97,7 @@ def ut_step(mu, P, dt, kappa=0.0):
     return new_mu, new_P
 
 
-def non_resampling_ut_theta(k, dt=DT, kappa=0.0):
+def non_resampling_ut_theta(k, dt=DT, kappa=1.0):
     """Single UT from step 0 directly to step k (no intermediate resampling)."""
     n = len(MU0)
     kappa = float(kappa)
@@ -160,20 +160,25 @@ def main():
 
     fig, ax_err = plt.subplots(figsize=(8, 4.5), constrained_layout=True)
 
-    ax_err.plot(ks, exact - closure, "--", label="exact - closure", lw=1.6)
-    ax_err.plot(ks, exact - ut_theta, label="exact - sequential UT", lw=2.0)
+    # k = 0 gives zero error for every approximation, so use k >= 1 on a
+    # logarithmic error axis; this also makes the tiny one-shot UT error
+    # visible alongside the closure and sequential UT errors.
+    sk = ks[1:]
+    ax_err.plot(sk, exact[1:] - closure[1:], "--", label="exact - closure", lw=1.6)
+    ax_err.plot(sk, exact[1:] - ut_theta[1:], label="exact - sequential UT", lw=2.0)
     ax_err.plot(
-        ks,
-        exact - oneshot_theta,
+        sk,
+        exact[1:] - oneshot_theta[1:],
         "-.",
         label="exact - one-shot UT",
         lw=1.6,
     )
+    ax_err.set_yscale("log")
     ax_err.set_xlabel(r"step $k$")
     ax_err.set_ylabel(r"$P^{\theta\theta}_{\mathrm{exact}}-P^{\theta\theta}_k$")
-    ax_err.set_title(r"$\theta$-$\theta$ covariance error for $dt=1$")
+    ax_err.set_title(r"$\theta$-$\theta$ covariance error for $dt=1$, $\kappa=1$")
     ax_err.legend()
-    ax_err.grid(True, alpha=0.3)
+    ax_err.grid(True, which="both", alpha=0.3)
 
     out_svg = Path(__file__).with_name("theta_theta_covariance.svg")
     out_png = Path(__file__).with_name("theta_theta_covariance.png")
@@ -195,7 +200,7 @@ def main():
 
     # One-shot (non-resampling) UT.
     V_oneshot = non_resampling_ut_theta(1) - P0[1, 1]
-    print("\nNon-resampling UT (kappa=0):")
+    print("\nNon-resampling UT (kappa=1):")
     print(f"  V_exact   = {V:.12e}")
     print(f"  V_oneshot = {V_oneshot:.12e}")
     print(f"  V_oneshot/V_exact = {V_oneshot / V:.12f}")
