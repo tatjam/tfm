@@ -30,7 +30,6 @@
   paper-size: "a4",
 )
 
-// Evitar encabezados huérfanos / demasiado cerca del final de página.
 #show heading: set block(sticky: true)
 
 #set math.equation(numbering: "(1)")
