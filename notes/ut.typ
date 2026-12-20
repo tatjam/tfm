@@ -375,7 +375,7 @@ $
 ya que $cov(a_0, a_0) > 0$. Concluimos por tanto que asumir la distribución Gaussiana va a subestimar la covarianza real en el término $idx(P_k, θ θ)$.
 
 #example[Experimento numérico de la degradación por remuestreo][
-  Consideremos el sistema particular $ω(a) = sqrt(1 / e^(3 a))$, con $a_0 ~ gauss(ν, η)$ y $θ_0 ~ gauss(0, 0.01)$ independientes, donde
+  Consideremos el sistema particular $ω(a) = sqrt(1 / e^(3 a))$, con $μ_0 = mat(ν; 0)$ y $P_0 = mat(η, 0; 0, 0.01)$, donde
 
   $
     η = ln(1 + 5 / 95^2), quad ν = ln(95) - η/2,
@@ -384,25 +384,25 @@ ya que $cov(a_0, a_0) > 0$. Concluimos por tanto que asumir la distribución Gau
   de modo que $a_0$ ya es normal y $e^(a_0)$ tiene media $95$ y varianza $5$. La solución exacta se obtiene fácilmente:
 
   $
-    m = expec(ω(a_0)) = exp(-3/2 ν + 9/8 η) ≈ 1.08110 ⋅ 10^(-3),
+    m = expec(ω(a_0)) = exp(-3/2 idx(μ_0, a) + 9/8 idx(P_0, a a)) ≈ 1.08110 ⋅ 10^(-3),
   $
 
   $
-    c = cov(a_0, ω(a_0)) = -3/2 η m ≈ -8.98172 ⋅ 10^(-7),
+    c = cov(a_0, ω(a_0)) = -3/2 idx(P_0, a a) m ≈ -8.98172 ⋅ 10^(-7),
   $
 
   $
-    V = cov(ω(a_0), ω(a_0)) = exp(-3 ν + 9/2 η) - m^2 ≈ 1.45743 ⋅ 10^(-9),
+    V = cov(ω(a_0), ω(a_0)) = exp(-3 idx(μ_0, a) + 9/2 idx(P_0, a a)) - m^2 ≈ 1.45743 ⋅ 10^(-9),
   $
 
   $
-    d = cov(θ_0, ω(a_0)) = 0.
+    d = cov(θ_0, ω(a_0)) = -3/2 idx(P_0, a θ) m = 0.
   $
 
   En efecto,
 
   $
-    V - c^2 / idx(P_0, a a) = V - (9/4) η m^2 ≈ 9.07929 ⋅ 10^(-13) > 0,
+    V - c^2 / idx(P_0, a a) = V - 9/4 idx(P_0, a a) m^2 ≈ 9.07929 ⋅ 10^(-13) > 0,
   $
 
   por lo que se cumple estrictamente la desigualdad de Cauchy-Schwarz.
