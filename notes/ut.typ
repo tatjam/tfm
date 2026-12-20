@@ -474,7 +474,7 @@ $
 
 == Trayectoria perturbada en el mapa
 
-Consideremos $x^*_k = x_k + ξ_k$, nombrando $x^*_k = mat(a^*_k; θ^*_k)$, $x_k = mat(a_k; θ_k)$ y $ξ_k = mat(ξ_(a,k); ξ_(θ,k))$. Asumiendo que ambas trayectorias, $x$ y $x^*$ respetan el mapa,
+Consideremos $x^*_k = x_k + ξ_k$, nombrando $x^*_k = mat(a^*_k; θ^*_k)$, $x_k = mat(a_k; θ_k)$ y $ξ_k = mat(idx(ξ_k, a); idx(ξ_k, θ))$. Asumiendo que ambas trayectorias, $x$ y $x^*$ respetan el mapa,
 
 $
   ξ_(k+1) = x^*_(k+1) - x_(k+1) = F(x^*_k) - F(x_k).
@@ -483,8 +483,8 @@ $
 Asumiendo que $ξ_k$ es una pequeña perturbación, podemos escribir la expansión de Taylor de $F$ alrededor de $x_k$. En componentes, sobreviven los términos
 
 $
-  ξ_(a,k+1) = nabla idx(F, a)^TT ξ_k + 1/2 ξ_k^TT H_idx(F, a) ξ_k + O(norm(ξ_k)^3), \
-  ξ_(θ,k+1) = nabla idx(F, θ)^TT ξ_k + 1/2 ξ_k^TT H_idx(F, θ) ξ_k + O(norm(ξ_k)^3),
+  idx(ξ_(k+1), a) = nabla idx(F, a)^TT ξ_k + 1/2 ξ_k^TT H_idx(F, a) ξ_k + O(norm(ξ_k)^3), \
+  idx(ξ_(k+1), θ) = nabla idx(F, θ)^TT ξ_k + 1/2 ξ_k^TT H_idx(F, θ) ξ_k + O(norm(ξ_k)^3),
 $
 
 siendo $nabla f$ el vector gradiente y $H_f$ la matriz Hessiana de $f: ℝ^2 -> ℝ$, todo evaluado en $(a_k, θ_k)$. Las derivadas explícitas son
@@ -508,10 +508,10 @@ $
 Expandiendo los productos, obtenemos
 
 $
-  ξ_(a,k+1) & = ξ_(a,k) + dt med K cos(θ_k) ξ_(θ,k) - (dt med K) / 2 sin(θ_k) ξ_(θ,k)^2 + O(norm(ξ_k)^3), \
-  ξ_(θ,k+1) & = dt med ω'(a_(k+1)) ξ_(a,k) + (1 + dt^2 med K cos(θ_k) ω'(a_(k+1))) ξ_(θ,k) \
-    & quad + dt / 2 med ω''(a_(k+1)) (ξ_(a,k) + dt med K cos(θ_k) ξ_(θ,k))^2 \
-    & quad - (dt^2 med K) / 2 med ω'(a_(k+1)) sin(θ_k) ξ_(θ,k)^2 + O(norm(ξ_k)^3).
+  idx(ξ_(k+1), a) & = idx(ξ_k, a) + dt med K cos(θ_k) idx(ξ_k, θ) - (dt med K) / 2 sin(θ_k) idx(ξ_k, θ)^2 + O(norm(ξ_k)^3), \
+  idx(ξ_(k+1), θ) & = dt med ω'(a_(k+1)) idx(ξ_k, a) + (1 + dt^2 med K cos(θ_k) ω'(a_(k+1))) idx(ξ_k, θ) \
+    & quad + dt / 2 med ω''(a_(k+1)) (idx(ξ_k, a) + dt med K cos(θ_k) idx(ξ_k, θ))^2 \
+    & quad - (dt^2 med K) / 2 med ω'(a_(k+1)) sin(θ_k) idx(ξ_k, θ)^2 + O(norm(ξ_k)^3).
 $
 
 
