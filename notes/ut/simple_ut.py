@@ -154,13 +154,21 @@ def main():
     kmax = 2000
     ks = np.arange(kmax + 1)
     ut_theta = run_ut(kmax)
+    oneshot_theta = np.array([non_resampling_ut_theta(int(k)) for k in ks])
     exact = exact_theta(ks)
     closure = gaussian_closure_theta(ks)
 
     fig, ax_err = plt.subplots(figsize=(8, 4.5), constrained_layout=True)
 
     ax_err.plot(ks, exact - closure, "--", label="exact - closure", lw=1.6)
-    ax_err.plot(ks, exact - ut_theta, label="exact - simplest UT", lw=2.0)
+    ax_err.plot(ks, exact - ut_theta, label="exact - sequential UT", lw=2.0)
+    ax_err.plot(
+        ks,
+        exact - oneshot_theta,
+        "-.",
+        label="exact - one-shot UT",
+        lw=1.6,
+    )
     ax_err.set_xlabel(r"step $k$")
     ax_err.set_ylabel(r"$P^{\theta\theta}_{\mathrm{exact}}-P^{\theta\theta}_k$")
     ax_err.set_title(r"$\theta$-$\theta$ covariance error for $dt=1$")
@@ -175,11 +183,14 @@ def main():
     print(f"Saved {out_png}")
 
     print("\nSelected values:")
-    print(f"{'k':>5} {'exact':>16} {'closure':>16} {'UT':>16}")
+    print(
+        f"{'k':>5} {'exact':>16} {'closure':>16} "
+        f"{'sequential UT':>16} {'one-shot UT':>16}"
+    )
     for k in (0, 1, 10, 100, 500, 1000, 2000):
         print(
             f"{k:5d} {exact[k]:16.10f} {closure[k]:16.10f} "
-            f"{ut_theta[k]:16.10f}"
+            f"{ut_theta[k]:16.10f} {oneshot_theta[k]:16.10f}"
         )
 
     # One-shot (non-resampling) UT.
