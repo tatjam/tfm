@@ -6,6 +6,7 @@
 #import "@preview/ilm:1.4.2": *
 #import "../writeup/utils.typ": *
 #import "@preview/ctheorems:1.1.3": *
+#let pert = math.op("pert")
 
 #show: thmrules
 
@@ -474,23 +475,23 @@ $
 
 == Perturbación alrededor de la trayectoria nominal
 
-Sea $x_k = mat(a_k; θ_k)$ la trayectoria nominal, que satisface $x_(k+1) = F(x_k)$. Denotemos con un asterisco a una perturbación respecto a esta trayectoria nominal, tal que $x_k + x_k^*$ sea otra trayectoria,
+Sea $x_k = mat(a_k; θ_k)$ la trayectoria nominal, que satisface $x_(k+1) = F(x_k)$. Denotemos con $pert(x_k)$ a la perturbación respecto de esta trayectoria nominal, de forma que $x_k + pert(x_k)$ sea otra trayectoria,
 
 $
-  x_k^* = mat(a_k^*; θ_k^*).
+  pert(x_k) = mat(pert(a_k); pert(θ_k)).
 $
 
 Entonces la perturbación satisface
 
 $
-  x_(k+1)^* = F(x_k + x_k^*) - F(x_k).
+  pert(x_(k+1)) = F(x_k + pert(x_k)) - F(x_k).
 $
 
-Asumiendo que $x_k^*$ es una perturbación pequeña, podemos escribir la expansión de Taylor de $F$ alrededor de $x_k$. En componentes, sobreviven los términos
+Asumiendo que $pert(x_k)$ es una perturbación pequeña, podemos escribir la expansión de Taylor de $F$ alrededor de $x_k$. En componentes, sobreviven los términos
 
 $
-  a_(k+1)^* = nabla idx(F, a)^TT x_k^* + 1/2 (x_k^*)^TT H_idx(F, a) x_k^* + O(norm(x_k^*)^3), \
-  θ_(k+1)^* = nabla idx(F, θ)^TT x_k^* + 1/2 (x_k^*)^TT H_idx(F, θ) x_k^* + O(norm(x_k^*)^3),
+  pert(a_(k+1)) = nabla idx(F, a)^TT pert(x_k) + 1/2 (pert(x_k))^TT H_idx(F, a) pert(x_k) + O(norm(pert(x_k))^3), \
+  pert(θ_(k+1)) = nabla idx(F, θ)^TT pert(x_k) + 1/2 (pert(x_k))^TT H_idx(F, θ) pert(x_k) + O(norm(pert(x_k))^3),
 $
 
 siendo $nabla f$ el vector gradiente y $H_f$ la matriz Hessiana de $f: ℝ^2 -> ℝ$, todo evaluado en $(a_k, θ_k)$. Escribiendo todos los términos,
@@ -505,25 +506,36 @@ $
 $
 
 #text(size: 0.8em)[
-  $ H_idx(F, θ) = mat(
-    dt med ω''(a_(k+1)), dt^2 med K cos(θ_k) ω''(a_(k+1));
-    dt^2 med K cos(θ_k) ω''(a_(k+1)), dt^3 med K^2 cos^2(θ_k) ω''(a_(k+1)) - dt^2 med K sin(θ_k) ω'(a_(k+1))
-  ). $
+  $
+    H_idx(F, θ) = mat(
+      dt med ω''(a_(k+1)), dt^2 med K cos(θ_k) ω''(a_(k+1));
+      dt^2 med K cos(θ_k) ω''(a_(k+1)), dt^3 med K^2 cos^2(θ_k) ω''(a_(k+1)) - dt^2 med K sin(θ_k) ω'(a_(k+1))
+    ).
+  $
 ]
 
 Expandiendo los productos, obtenemos
 
 $
-  a_(k+1)^* & = a_k^* + dt med K cos(θ_k) θ_k^* - (dt med K) / 2 sin(θ_k) (θ_k^*)^2 + O(norm(x_k^*)^3), \
-  θ_(k+1)^* & = dt med ω'(a_(k+1)) a_k^* + (1 + dt^2 med K cos(θ_k) ω'(a_(k+1))) θ_k^* \
-  & quad + dt / 2 med ω''(a_(k+1)) (a_k^* + dt med K cos(θ_k) θ_k^*)^2 \
-  & quad - (dt^2 med K) / 2 med ω'(a_(k+1)) sin(θ_k) (θ_k^*)^2 + O(norm(x_k^*)^3).
+  pert(a_(k+1)) & = pert(a_k) + dt med K cos(θ_k) pert(θ_k) - (dt med K) / 2 sin(θ_k) (pert(θ_k))^2 + O(norm(pert(x_k))^3), \
+  pert(θ_(k+1)) & = dt med ω'(a_(k+1)) pert(a_k) + (1 + dt^2 med K cos(θ_k) ω'(a_(k+1))) pert(θ_k) \
+  & quad + dt / 2 med ω''(a_(k+1)) (pert(a_k) + dt med K cos(θ_k) pert(θ_k))^2 \
+  & quad - (dt^2 med K) / 2 med ω'(a_(k+1)) sin(θ_k) (pert(θ_k))^2 + O(norm(pert(x_k))^3).
 $
 
 
+== Estadísticas de la perturbación
 
+Asumamos que $pert(x_k)$ es una variable aleatoria, de cualquier distribución, con media
+$
+  pert(μ_k) = mat(idx(pert(μ_k), a); idx(pert(μ_k), θ)),
+$
 
+y matriz de covarianza
 
+$
+  pert(P_k) = mat(idx(pert(P_k), a a), idx(pert(P_k), a θ); idx(pert(P_k), a θ), idx(pert(P_k), θ θ))
+$
 
 #pagebreak()
 = El método UT modificado (MUT)
