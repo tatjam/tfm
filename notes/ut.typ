@@ -214,13 +214,7 @@ El método se puede continuar utilizando, regenerando los puntos sigma a partir 
 #pagebreak()
 = El fallo del método UT tras segmentos secuenciales
 
-Consideremos un modelo muy sencillo de tan solo dos variables, $x = (a θ)^TT$, donde $a$ representa el logaritmo del semieje mayor y
-
-$
-  ω(a) = sqrt(1 / e^(3 a)) = exp(-3 a / 2),
-$
-
-con dinámica
+Consideremos un modelo muy sencillo de tan solo dos variables, $x = mat(a, θ)^TT$, con dinámica
 
 #let dt = $Δ t$
 
@@ -389,7 +383,7 @@ ya que $cov(a_0, a_0) > 0$. Concluimos por tanto que asumir la distribución Gau
 
   siendo $G M_♁$ el parámetro gravitacional de la Tierra, de forma que el problema represente un caso de órbita circular LEO.
 
-  La solución exacta se obtiene fácilmente:
+  La solución ex exacta y se obtiene integrando las expresiones:
 
   $
     m = expec(ω(a_0)) = exp(-3/2 idx(μ_0, a) + 9/8 idx(P_0, a a)) ≈ 1.08110 ⋅ 10^(-3),
@@ -420,6 +414,110 @@ ya que $cov(a_0, a_0) > 0$. Concluimos por tanto que asumir la distribución Gau
   image("ut/theta_theta_covariance.svg", width: 95%),
   caption: [Subestimación de la covarianza $idx(P_k, θ θ)$ respecto a la forma cerrada exacta para el ejemplo numérico con $Δ t = 1$ (escala log-log). Se comparan la aproximación gaussiana de Stein, el UT secuencial ($κ = 1$, $n + κ = 3$) y el UT sin remuestreo (propagación directa de $0$ a $k$ con $κ = 1$). Todos subestiman; se aprecia como el UT sin remuestreo consigue los mejores resultados, y el UT secuencial prácticamente replica la aproximación Gaussiana de Stein.],
 ) <fig:ut_degradation>
+
+
+#pagebreak()
+= El fallo del método UT por realimentación de la covarianza
+
+== Construcción de un mapa simplético representativo
+
+Consideremos ahora, con el fin de construir un mapa simplético asimilable al problema de Kepler, un Hamiltoniano del tipo
+
+$
+  H(a, θ) = H_0 (a) + K cos(θ),
+$
+
+siendo $K$ una constante y $H_0 '(a) = ω(a)$ cierta función.
+
+Si bien este sistema completo no tiene solución analítica para escribir en forma de "paso", consideremos la separación del Hamiltoniano en dos. Primero el primer término,
+
+$
+  H_a (a) & = H_0 (a), & \
+  a_a '(t) & = -pdv(H_a, θ) = 0 & quad => & a_a (t) = a_0, \
+  θ_a '(t) & = pdv(H_a, a) = ω(a(t)) = ω(a_0) & quad => & θ_a (t) = θ_0 + t ω(a_0).
+$
+
+Y luego el segundo
+
+$
+  H_θ (θ) & = K cos(θ), & \
+  θ_θ '(t) & = pdv(H_θ, a) = 0 & quad => & θ_θ (t) = θ_0, \
+  a_θ '(t) & = -pdv(H_θ, θ) = K sin(θ(t)) & quad => & a_θ (t) = a_0 + t K sin(θ_0).\
+$
+
+Escritos ambos en forma de mapa,
+
+$
+  φ_a mat(a; θ) = mat(a; θ + dt ω(a)), \
+  φ_θ mat(a; θ) = mat(a + dt K sin(θ); θ),
+$
+
+luego la composición $φ = φ_a ∘ φ_θ$ queda
+
+$
+  φ mat(a_k; θ_k) = mat(a + dt K sin(θ); θ + dt med ω(a + dt K sin(θ))),
+$
+
+Que escribimos en forma de mapa iterado como $x_(k+1) = F(x_k)$, en sus componentes
+
+$
+  a_(k+1) = idx(F, a) (a_k, θ_k) = a_k + dt med K sin(θ_k), \
+  θ_(k+1) = idx(F, θ) (a_k, θ_k) = θ_k + dt med ω(a_(k+1)).
+$
+
+Este mapa, por construcción, es simplético (en 2D, es suficiente que conserve áreas), ya que su Jacobiano tiene por determinante la unidad,
+
+$
+  mat(delim: "|", 1, dt med K cos(θ_k); dt med ω'(a_(k+1)), 1 + dt^2 med K cos(θ_k) ω'(a_(k+1))) = \
+  = 1 + dt^2 med K cos(θ) ω'(a_(k+1)) -K dt^2 cos(θ_k) ω'(a_(k + 1)) = 1.
+$
+
+== Trayectoria perturbada en el mapa
+
+Consideremos $x^*_k = x_k + ξ_k$, nombrando $x^*_k = mat(a^*_k; θ^*_k)$, $x_k = mat(a_k; θ_k)$ y $ξ_k = mat(ξ_(a,k); ξ_(θ,k))$. Asumiendo que ambas trayectorias, $x$ y $x^*$ respetan el mapa,
+
+$
+  ξ_(k+1) = x^*_(k+1) - x_(k+1) = F(x^*_k) - F(x_k).
+$
+
+Asumiendo que $ξ_k$ es una pequeña perturbación, podemos escribir la expansión de Taylor de $F$ alrededor de $x_k$. En componentes, sobreviven los términos
+
+$
+  ξ_(a,k+1) = nabla idx(F, a)^TT ξ_k + 1/2 ξ_k^TT H_idx(F, a) ξ_k + O(norm(ξ_k)^3), \
+  ξ_(θ,k+1) = nabla idx(F, θ)^TT ξ_k + 1/2 ξ_k^TT H_idx(F, θ) ξ_k + O(norm(ξ_k)^3),
+$
+
+siendo $nabla f$ el vector gradiente y $H_f$ la matriz Hessiana de $f: ℝ^2 -> ℝ$, todo evaluado en $(a_k, θ_k)$. Las derivadas explícitas son
+
+$
+  nabla idx(F, a) = mat(1; dt med K cos(θ_k)), quad
+  H_idx(F, a) = mat(0, 0; 0, -dt med K sin(θ_k)),
+$
+
+$
+  nabla idx(F, θ) = mat(dt med ω'(a_(k+1)); 1 + dt^2 med K cos(θ_k) ω'(a_(k+1))),
+$
+
+$
+  H_idx(F, θ) = mat(
+    dt med ω''(a_(k+1)), dt^2 med K cos(θ_k) ω''(a_(k+1));
+    dt^2 med K cos(θ_k) ω''(a_(k+1)), dt^3 med K^2 cos^2(θ_k) ω''(a_(k+1)) - dt^2 med K sin(θ_k) ω'(a_(k+1))
+  ).
+$
+
+Expandiendo los productos, obtenemos
+
+$
+  ξ_(a,k+1) & = ξ_(a,k) + dt med K cos(θ_k) ξ_(θ,k) - (dt med K) / 2 sin(θ_k) ξ_(θ,k)^2 + O(norm(ξ_k)^3), \
+  ξ_(θ,k+1) & = dt med ω'(a_(k+1)) ξ_(a,k) + (1 + dt^2 med K cos(θ_k) ω'(a_(k+1))) ξ_(θ,k) \
+    & quad + dt / 2 med ω''(a_(k+1)) (ξ_(a,k) + dt med K cos(θ_k) ξ_(θ,k))^2 \
+    & quad - (dt^2 med K) / 2 med ω'(a_(k+1)) sin(θ_k) ξ_(θ,k)^2 + O(norm(ξ_k)^3).
+$
+
+
+
+
+
 
 #pagebreak()
 = El método UT modificado (MUT)
@@ -540,10 +638,6 @@ En @julierNewMethodNonlinear2000 se propone una modificación al método, que ju
   $
     expec(x f(x)) = μ expec(f(x)) + P expec(∇ f(x)).
   $
-
-]
-
-#theorem[Lema de Stein iterado][
 
 ]
 
