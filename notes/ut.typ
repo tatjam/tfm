@@ -214,7 +214,13 @@ El método se puede continuar utilizando, regenerando los puntos sigma a partir 
 #pagebreak()
 = El fallo del método UT tras segmentos secuenciales
 
-Consideremos un modelo muy sencillo de tan solo dos variables, $x = (a θ)^TT$ y dinámica
+Consideremos un modelo muy sencillo de tan solo dos variables, $x = (a θ)^TT$, donde $a$ representa el logaritmo del semieje mayor y
+
+$
+  ω(a) = sqrt(1 / e^(3 a)) = exp(-3 a / 2),
+$
+
+con dinámica
 
 #let dt = $Δ t$
 
@@ -369,20 +375,20 @@ $
 ya que $cov(a_0, a_0) > 0$. Concluimos por tanto que asumir la distribución Gaussiana va a subestimar la covarianza real en el término $idx(P_k, θ θ)$.
 
 #example[Experimento numérico de la degradación por remuestreo][
-  Consideremos el sistema particular $ω(a) = sqrt(1 / a^3)$, con $μ_0 = mat(95, 0)^TT$ y $P_0 = mat(5, 0; 0, 0.01)$. Para que los momentos de $ω(a_0)$ sean finitos, tomemos $a_0$ lognormal con media $μ_a = 95$ y varianza $s^2 = 5$, independiente de $θ_0$ (de media $0$ y varianza $0.01$). Definiendo
+  Consideremos el sistema particular $ω(a) = sqrt(1 / e^(3 a))$, con $a_0 ~ gauss(ν, η)$ y $θ_0 ~ gauss(0, 0.01)$ independientes, donde
 
   $
-    η = ln(1 + s^2 / μ_a^2), quad ν = ln(μ_a) - η/2,
+    η = ln(1 + 5 / 95^2), quad ν = ln(95) - η/2,
   $
 
-  la solución exacta se puede obtener fácilmente:
+  de modo que $a_0$ ya es normal y $e^(a_0)$ tiene media $95$ y varianza $5$. La solución exacta se obtiene fácilmente:
 
   $
-    m = expec(ω(a_0)) = expec(a_0^(-3/2)) = exp(-3/2 ν + 9/8 η) ≈ 1.08110 ⋅ 10^(-3),
+    m = expec(ω(a_0)) = exp(-3/2 ν + 9/8 η) ≈ 1.08110 ⋅ 10^(-3),
   $
 
   $
-    c = cov(a_0, ω(a_0)) = exp(-1/2 ν + 1/8 η) - μ_a m ≈ -8.52909 ⋅ 10^(-5),
+    c = cov(a_0, ω(a_0)) = -3/2 η m ≈ -8.98172 ⋅ 10^(-7),
   $
 
   $
@@ -396,7 +402,7 @@ ya que $cov(a_0, a_0) > 0$. Concluimos por tanto que asumir la distribución Gau
   En efecto,
 
   $
-    V - c^2 / idx(P_0, a a) ≈ 2.52040 ⋅ 10^(-12) > 0,
+    V - c^2 / idx(P_0, a a) = V - (9/4) η m^2 ≈ 9.07929 ⋅ 10^(-13) > 0,
   $
 
   por lo que se cumple estrictamente la desigualdad de Cauchy-Schwarz.
