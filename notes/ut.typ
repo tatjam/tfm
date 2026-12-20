@@ -81,7 +81,6 @@ En general, para cada instante de tiempo posterior, denominaremos $mu_k$ a la me
   Para un gran número de muestras, $overline(A_(k+1)) ≈ mu_(k+1)$ y $overline(cov)(A_(k+1), A_(k+1)) ≈ P_(k+1)$.
 ]
 
-#pagebreak()
 
 #example[Matriz de transición de estado (STM)][
 
@@ -123,7 +122,6 @@ En general, para cada instante de tiempo posterior, denominaremos $mu_k$ a la me
 ]
 
 
-#pagebreak()
 
 == La transformada "unscented" (UT)
 
@@ -131,7 +129,6 @@ Julier y Uhlmann @julierNewMethodNonlinear2000 introducen el método UT con el f
 
 En los ejemplos anteriores hemos visto como el método EKF (o su propagador de incertidumbre, STM) ignora totalmente los términos de orden 2 o superior tanto en la media como la covarianza, lo que causa errores significativos si estas no linealidades son grandes. Además, el cálculo del Jacobiano puede ser complicado, o puede ser que trabajemos con un sistema que no admite fácil diferenciación.
 
-#pagebreak()
 
 === Puntos Sigma
 
@@ -192,7 +189,6 @@ $
 Notamos que $κ > -n$ para que los pesos sean reales y no aparezcan divisiones por cero.
 
 
-#pagebreak()
 
 === Propagación
 
@@ -217,7 +213,6 @@ $
 El método se puede continuar utilizando, regenerando los puntos sigma a partir de la nueva media y covarianza. En un método de Kalman completo, se realizaría el ajuste de ambos con las nuevas mediciones antes de proceder.
 
 
-#pagebreak()
 = El fallo del método UT tras segmentos secuenciales
 
 Consideremos un modelo muy sencillo de tan solo dos variables, $x = mat(a, θ)^TT$, con dinámica
@@ -229,8 +224,6 @@ $
 $
 
 Notamos que $a_k$ permanece constante, es decir, $a_k = a_0$.
-
-#pagebreak()
 
 == Forma cerrada para la media y covarianza del problema
 
@@ -321,7 +314,6 @@ $
   P_k & = P_0 + mat(0, c; c, 2d) k dt + mat(0, 0; 0, V) (k dt)^2.
 $
 
-#pagebreak()
 
 == La aproximación errónea del remuestreo
 
@@ -426,7 +418,6 @@ ya que $cov(a_0, a_0) > 0$. Concluimos por tanto que asumir la distribución Gau
 ) <fig:ut_degradation>
 
 
-#pagebreak()
 = El fallo del método UT por realimentación de la covarianza
 
 == Construcción de un mapa simplético representativo
@@ -535,8 +526,6 @@ $
 $
 
 
-#pagebreak()
-
 == Estadísticas de la perturbación
 
 Asumamos que $pert(x_k)$ es una variable aleatoria, de cualquier distribución, con media
@@ -550,14 +539,12 @@ $
   pert(P_k) = mat(idx(pert(P_k), a a), idx(pert(P_k), a θ); idx(pert(P_k), a θ), idx(pert(P_k), θ θ)).
 $
 
-Impondremos que, en el momento inicial, $pert(μ_k) = 0$.
+Impondremos que, en el momento inicial, $pert(μ_0) = 0$.
 
-#pagebreak()
 = El método UT modificado (MUT)
 
 En @julierNewMethodNonlinear2000 se propone una modificación al método, que justificaremos desde un ángulo diferente.
 
-#pagebreak()
 = Anéxo 1 - Expresiones estadísticas
 
 #theorem[Centro de gravedad esperado del mapa de una normal][
