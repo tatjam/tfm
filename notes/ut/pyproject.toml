@@ -1,0 +1,10 @@
+[project]
+name = "ut-notes"
+version = "0.1.0"
+description = "Toy models and figures for the UT/MUT notes"
+requires-python = ">=3.11"
+dependencies = [
+    "matplotlib>=3.8",
+    "numpy>=1.26",
+    "sympy>=1.12",
+]

@@ -381,7 +381,15 @@ ya que $cov(a_0, a_0) > 0$. Concluimos por tanto que asumir la distribución Gau
     η = ln(1 + 5 / 95^2), quad ν = ln(95) - η/2,
   $
 
-  de modo que $a_0$ ya es normal y $e^(a_0)$ tiene media $95$ y varianza $5$. La solución exacta se obtiene fácilmente:
+  de modo que $a_0$ sea normal y $e^(a_0)$ tiene media $95$ y varianza $5$. Estos valores se han elegido de forma que
+
+  $
+    sqrt((G M_♁) / (7000"km")) = sqrt(1 / e^(3 a_0))
+  $
+
+  siendo $G M_♁$ el parámetro gravitacional de la Tierra, de forma que el problema represente un caso de órbita circular LEO.
+
+  La solución exacta se obtiene fácilmente:
 
   $
     m = expec(ω(a_0)) = exp(-3/2 idx(μ_0, a) + 9/8 idx(P_0, a a)) ≈ 1.08110 ⋅ 10^(-3),
@@ -405,12 +413,12 @@ ya que $cov(a_0, a_0) > 0$. Concluimos por tanto que asumir la distribución Gau
     V - c^2 / idx(P_0, a a) = V - 9/4 idx(P_0, a a) m^2 ≈ 9.07929 ⋅ 10^(-13) > 0,
   $
 
-  por lo que se cumple estrictamente la desigualdad de Cauchy-Schwarz. La comparación con el UT secuencial más simple se muestra en la @fig:ut_degradation.
+  por lo que se cumple estrictamente la desigualdad de Cauchy-Schwarz. La comparación con un un T secuencial se muestra en la @fig:ut_degradation.
 ]
 
 #figure(
   image("ut/theta_theta_covariance.svg", width: 95%),
-  caption: [Subestimación de la covarianza $idx(P_k, θ θ)$ respecto a la forma cerrada exacta para el ejemplo numérico con $Δ t = 1$ (escala log-log). Se comparan la aproximación gaussiana de Stein, el UT secuencial más simple ($κ = 1$, $n + κ = 3$) y el UT sin remuestreo (propagación directa de $0$ a $k$ con $κ = 1$). Todos subestiman; el UT secuencial lo hace más que el UT sin remuestreo.],
+  caption: [Subestimación de la covarianza $idx(P_k, θ θ)$ respecto a la forma cerrada exacta para el ejemplo numérico con $Δ t = 1$ (escala log-log). Se comparan la aproximación gaussiana de Stein, el UT secuencial ($κ = 1$, $n + κ = 3$) y el UT sin remuestreo (propagación directa de $0$ a $k$ con $κ = 1$). Todos subestiman; se aprecia como el UT sin remuestreo consigue los mejores resultados, y el UT secuencial prácticamente replica la aproximación Gaussiana de Stein.],
 ) <fig:ut_degradation>
 
 #pagebreak()

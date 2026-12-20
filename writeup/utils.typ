@@ -8,10 +8,11 @@
   gray.lighten(50%),
 )
 
-#let theorem = thmbox("theorem", "Theorem", fill: rgb("#eeffee"))
+#let theorem = thmbox("theorem", "Teorema", fill: rgb("#eeffee"))
+
 #let corollary = thmplain(
   "corollary",
-  "Corollary",
+  "Corolario",
   base: "theorem",
   titlefmt: strong,
 )
@@ -25,7 +26,7 @@
   ),
 )
 
-#let proof = thmproof("proof", "Proof")
+#let proof = thmproof("proof", "Demostración")
 
 
 #let comp = math.class("binary", scale(70%, $circle$))

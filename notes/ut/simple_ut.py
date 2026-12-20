@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Simplest sequential UT for the two-state log-a model in notes/ut.typ.
+"""Sequential UT for the two-state log-a model in notes/ut.typ.
 
 Model:
     a_{k+1} = a_k,
@@ -143,11 +143,7 @@ def exact_theta(k, dt=DT):
 
 def gaussian_closure_theta(k, dt=DT):
     # From the erroneous Gaussian/Stein resampling approximation in the note.
-    return (
-        P0[1, 1]
-        + V * k * dt**2
-        + (C * C / P0[0, 0]) * k * (k - 1) * dt**2
-    )
+    return P0[1, 1] + V * k * dt**2 + (C * C / P0[0, 0]) * k * (k - 1) * dt**2
 
 
 def main():
@@ -168,7 +164,7 @@ def main():
     ax_err.plot(
         sk,
         exact[2:] - ut_theta[2:],
-        label="exact - sequential UT",
+        label="exacto - UT secuencial",
         lw=2.4,
         alpha=0.65,
     )
@@ -176,7 +172,7 @@ def main():
         sk,
         exact[2:] - closure[2:],
         "--",
-        label="exact - closure",
+        label="exacto - Stein",
         lw=1.8,
         zorder=4,
     )
@@ -184,14 +180,14 @@ def main():
         sk,
         exact[2:] - oneshot_theta[2:],
         "-.",
-        label="exact - one-shot UT",
+        label="exacto - UT sin remuestreo",
         lw=1.6,
     )
     ax_err.set_xscale("log")
     ax_err.set_yscale("log")
-    ax_err.set_xlabel(r"step $k$")
-    ax_err.set_ylabel(r"$P^{\theta\theta}_{\mathrm{exact}}-P^{\theta\theta}_k$")
-    ax_err.set_title(r"$\theta$-$\theta$ covariance error for $dt=1$, $\kappa=1$")
+    ax_err.set_xlabel(r"paso $k$")
+    ax_err.set_ylabel(r"$P^{\theta\theta}_{\mathrm{exacto}}-P^{\theta\theta}_k$")
+    ax_err.set_title(r"Error en covarianza $\theta$-$\theta$ con $dt=1$, $\kappa=1$")
     ax_err.legend()
     ax_err.grid(True, which="both", alpha=0.3)
 
