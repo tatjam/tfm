@@ -30,7 +30,17 @@
   paper-size: "a4",
 )
 
-#show heading: set block(sticky: true)
+// Evitar que los encabezados empiecen demasiado cerca del final de página.
+// Se reserva un espacio mínimo antes del encabezado; si no cabe, se empuja
+// el encabezado (junto con lo que le sigue) a la página siguiente.
+#let min-heading-space = 6em
+#show heading: it => {
+  block(sticky: true, {
+    block(height: min-heading-space, breakable: false)
+    v(-min-heading-space)
+    it
+  })
+}
 
 #set math.equation(numbering: "(1)")
 
