@@ -474,7 +474,7 @@ $
 
 == Perturbación alrededor de la trayectoria nominal
 
-Sea $x_k = mat(a_k; θ_k)$ la trayectoria nominal, que satisface $x_(k+1) = F(x_k)$. En lo que sigue el asterisco denota la *perturbación* respecto de la trayectoria nominal, no la trayectoria perturbada; esta última se escribe $x_k + x_k^*$. Definimos
+Sea $x_k = mat(a_k; θ_k)$ la trayectoria nominal, que satisface $x_(k+1) = F(x_k)$. Denotemos con un asterisco a una perturbación respecto a esta trayectoria nominal, tal que $x_k + x_k^*$ sea otra trayectoria,
 
 $
   x_k^* = mat(a_k^*; θ_k^*).
@@ -493,7 +493,7 @@ $
   θ_(k+1)^* = nabla idx(F, θ)^TT x_k^* + 1/2 (x_k^*)^TT H_idx(F, θ) x_k^* + O(norm(x_k^*)^3),
 $
 
-siendo $nabla f$ el vector gradiente y $H_f$ la matriz Hessiana de $f: ℝ^2 -> ℝ$, todo evaluado en $(a_k, θ_k)$. Las derivadas explícitas son
+siendo $nabla f$ el vector gradiente y $H_f$ la matriz Hessiana de $f: ℝ^2 -> ℝ$, todo evaluado en $(a_k, θ_k)$. Escribiendo todos los términos,
 
 $
   nabla idx(F, a) = mat(1; dt med K cos(θ_k)), quad
@@ -504,20 +504,20 @@ $
   nabla idx(F, θ) = mat(dt med ω'(a_(k+1)); 1 + dt^2 med K cos(θ_k) ω'(a_(k+1))),
 $
 
-$
-  H_idx(F, θ) = mat(
+#text(size: 0.8em)[
+  $ H_idx(F, θ) = mat(
     dt med ω''(a_(k+1)), dt^2 med K cos(θ_k) ω''(a_(k+1));
     dt^2 med K cos(θ_k) ω''(a_(k+1)), dt^3 med K^2 cos^2(θ_k) ω''(a_(k+1)) - dt^2 med K sin(θ_k) ω'(a_(k+1))
-  ).
-$
+  ). $
+]
 
 Expandiendo los productos, obtenemos
 
 $
   a_(k+1)^* & = a_k^* + dt med K cos(θ_k) θ_k^* - (dt med K) / 2 sin(θ_k) (θ_k^*)^2 + O(norm(x_k^*)^3), \
   θ_(k+1)^* & = dt med ω'(a_(k+1)) a_k^* + (1 + dt^2 med K cos(θ_k) ω'(a_(k+1))) θ_k^* \
-    & quad + dt / 2 med ω''(a_(k+1)) (a_k^* + dt med K cos(θ_k) θ_k^*)^2 \
-    & quad - (dt^2 med K) / 2 med ω'(a_(k+1)) sin(θ_k) (θ_k^*)^2 + O(norm(x_k^*)^3).
+  & quad + dt / 2 med ω''(a_(k+1)) (a_k^* + dt med K cos(θ_k) θ_k^*)^2 \
+  & quad - (dt^2 med K) / 2 med ω'(a_(k+1)) sin(θ_k) (θ_k^*)^2 + O(norm(x_k^*)^3).
 $
 
 
