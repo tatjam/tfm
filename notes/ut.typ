@@ -30,18 +30,6 @@
   paper-size: "a4",
 )
 
-// Evitar que los encabezados empiecen demasiado cerca del final de página.
-// Se reserva un espacio mínimo antes del encabezado; si no cabe, se empuja
-// el encabezado (junto con lo que le sigue) a la página siguiente.
-#let min-heading-space = 6em
-#show heading: it => {
-  block(sticky: true, {
-    block(height: min-heading-space, breakable: false)
-    v(-min-heading-space)
-    it
-  })
-}
-
 #set math.equation(numbering: "(1)")
 
 #outline()
@@ -135,11 +123,15 @@ En general, para cada instante de tiempo posterior, denominaremos $mu_k$ a la me
 ]
 
 
+#pagebreak()
+
 == La transformada "unscented" (UT)
 
 Julier y Uhlmann @julierNewMethodNonlinear2000 introducen el método UT con el fin de ofrecer un método de estimación para sistemas no lineales que no requiera linealizarlos, proponiéndolo como una sustitución para los métodos basados en la matriz de transición de estaods (STM) previamente introducida.
 
 En los ejemplos anteriores hemos visto como el método EKF (o su propagador de incertidumbre, STM) ignora totalmente los términos de orden 2 o superior tanto en la media como la covarianza, lo que causa errores significativos si estas no linealidades son grandes. Además, el cálculo del Jacobiano puede ser complicado, o puede ser que trabajemos con un sistema que no admite fácil diferenciación.
+
+#pagebreak()
 
 === Puntos Sigma
 
@@ -200,6 +192,8 @@ $
 Notamos que $κ > -n$ para que los pesos sean reales y no aparezcan divisiones por cero.
 
 
+#pagebreak()
+
 === Propagación
 
 Una vez construidos los puntos sigma, estos se utilizan para la propagación. Para ello, se computa un nuevo conjunto de puntos $Y_(k+1) = {idx(Y_(k+1), 0), idx(Y_(k+1), 1), ..., idx(Y_(k+1), 2n)}$ a través de
@@ -235,6 +229,8 @@ $
 $
 
 Notamos que $a_k$ permanece constante, es decir, $a_k = a_0$.
+
+#pagebreak()
 
 == Forma cerrada para la media y covarianza del problema
 
@@ -324,6 +320,8 @@ $
   μ_k & = μ_0 + mat(0; m) k dt, \
   P_k & = P_0 + mat(0, c; c, 2d) k dt + mat(0, 0; 0, V) (k dt)^2.
 $
+
+#pagebreak()
 
 == La aproximación errónea del remuestreo
 
@@ -484,6 +482,8 @@ $
   = 1 + dt^2 med K cos(θ) ω'(a_(k+1)) -K dt^2 cos(θ_k) ω'(a_(k + 1)) = 1.
 $
 
+#pagebreak()
+
 == Perturbación alrededor de la trayectoria nominal
 
 #let pert(xx) = $xx^*$
@@ -536,6 +536,8 @@ $
   & quad - (dt^2 med K) / 2 med ω'(a_(k+1)) sin(θ_k) (pert(θ_k))^2 + O(norm(pert(x_k))^3).
 $
 
+
+#pagebreak()
 
 == Estadísticas de la perturbación
 
