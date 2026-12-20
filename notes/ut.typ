@@ -6,7 +6,6 @@
 #import "@preview/ilm:1.4.2": *
 #import "../writeup/utils.typ": *
 #import "@preview/ctheorems:1.1.3": *
-#let pert = math.op("pert")
 
 #show: thmrules
 
@@ -30,6 +29,9 @@
   abstract: [],
   paper-size: "a4",
 )
+
+// Evitar encabezados huérfanos / demasiado cerca del final de página.
+#show heading: set block(sticky: true)
 
 #set math.equation(numbering: "(1)")
 
@@ -474,6 +476,8 @@ $
 $
 
 == Perturbación alrededor de la trayectoria nominal
+
+#let pert(xx) = $xx^*$
 
 Sea $x_k = mat(a_k; θ_k)$ la trayectoria nominal, que satisface $x_(k+1) = F(x_k)$. Denotemos con $pert(x_k)$ a la perturbación respecto de esta trayectoria nominal, de forma que $x_k + pert(x_k)$ sea otra trayectoria,
 
