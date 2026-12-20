@@ -410,7 +410,7 @@ ya que $cov(a_0, a_0) > 0$. Concluimos por tanto que asumir la distribución Gau
 
 #figure(
   image("ut/theta_theta_covariance.svg", width: 95%),
-  caption: [Covarianza $idx(P_k, θ θ)$ para el ejemplo numérico con $Δ t = 1$. Arriba se comparan la forma cerrada exacta, la aproximación gaussiana de Stein y el UT secuencial más simple ($κ = 0$). Abajo se muestra la subestimación respecto a la forma exacta; ambas aproximaciones subestiman y el UT secuencial lo hace ligeramente más.],
+  caption: [Subestimación de la covarianza $idx(P_k, θ θ)$ respecto a la forma cerrada exacta para el ejemplo numérico con $Δ t = 1$. Se comparan la aproximación gaussiana de Stein y el UT secuencial más simple ($κ = 0$); ambas subestiman y el UT secuencial lo hace ligeramente más.],
 ) <fig:ut_degradation>
 
 #pagebreak()

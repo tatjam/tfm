@@ -23,6 +23,9 @@ This script implements the simplest possible UT:
 It compares the resulting theta-theta covariance against:
   * the exact closed form from notes/ut.typ, and
   * the erroneous Gaussian/Stein resampling approximation.
+
+It also includes `non_resampling_ut_theta`, i.e. a single UT propagation
+from step 0 directly to step k through the closed-form flow.
 """
 
 from pathlib import Path
@@ -94,6 +97,35 @@ def ut_step(mu, P, dt, kappa=0.0):
     return new_mu, new_P
 
 
+def non_resampling_ut_theta(k, dt=DT, kappa=0.0):
+    """Single UT from step 0 directly to step k (no intermediate resampling)."""
+    n = len(MU0)
+    kappa = float(kappa)
+    A = np.linalg.cholesky(P0)
+    scale = math.sqrt(n + kappa)
+
+    points = [MU0]
+    weights = [kappa / (n + kappa)]
+    for i in range(n):
+        v = scale * A[:, i]
+        points.append(MU0 + v)
+        points.append(MU0 - v)
+        weights.append(1.0 / (2.0 * (n + kappa)))
+        weights.append(1.0 / (2.0 * (n + kappa)))
+
+    points = np.asarray(points)
+    weights = np.asarray(weights)
+    propagated = np.column_stack(
+        [
+            points[:, 0],
+            points[:, 1] + k * dt * omega(points[:, 0]),
+        ]
+    )
+    new_mu = weights @ propagated
+    diffs = propagated - new_mu
+    return float((diffs[:, 1] ** 2) @ weights)
+
+
 def run_ut(kmax, dt=DT):
     mu = MU0.copy()
     P = P0.copy()
@@ -125,36 +157,13 @@ def main():
     exact = exact_theta(ks)
     closure = gaussian_closure_theta(ks)
 
-    fig, (ax_cov, ax_err) = plt.subplots(
-        2, 1, figsize=(8, 6.5), sharex=True, constrained_layout=True
-    )
+    fig, ax_err = plt.subplots(figsize=(8, 4.5), constrained_layout=True)
 
-    ax_cov.plot(ks, exact, label="exact closed form", lw=2.0)
-    ax_cov.plot(
-        ks,
-        closure,
-        "--",
-        label="Gaussian/Stein closure",
-        lw=1.6,
-    )
-    ax_cov.plot(
-        ks,
-        ut_theta,
-        ":",
-        label="simplest sequential UT (kappa=0)",
-        lw=2.0,
-    )
-    ax_cov.set_ylabel(r"$P_k^{\theta\theta}$")
-    ax_cov.set_title(r"$\theta$-$\theta$ covariance for $dt=1$")
-    ax_cov.legend()
-    ax_cov.grid(True, alpha=0.3)
-
-    # On the full scale the three curves overlap, so also show the error
-    # relative to the exact covariance.
     ax_err.plot(ks, exact - closure, "--", label="exact - closure", lw=1.6)
     ax_err.plot(ks, exact - ut_theta, label="exact - simplest UT", lw=2.0)
     ax_err.set_xlabel(r"step $k$")
     ax_err.set_ylabel(r"$P^{\theta\theta}_{\mathrm{exact}}-P^{\theta\theta}_k$")
+    ax_err.set_title(r"$\theta$-$\theta$ covariance error for $dt=1$")
     ax_err.legend()
     ax_err.grid(True, alpha=0.3)
 
@@ -171,6 +180,20 @@ def main():
         print(
             f"{k:5d} {exact[k]:16.10f} {closure[k]:16.10f} "
             f"{ut_theta[k]:16.10f}"
+        )
+
+    # One-shot (non-resampling) UT.
+    V_oneshot = non_resampling_ut_theta(1) - P0[1, 1]
+    print("\nNon-resampling UT (kappa=0):")
+    print(f"  V_exact   = {V:.12e}")
+    print(f"  V_oneshot = {V_oneshot:.12e}")
+    print(f"  V_oneshot/V_exact = {V_oneshot / V:.12f}")
+    for k in (1, 100, 1000):
+        p_oneshot = non_resampling_ut_theta(k)
+        print(
+            f"  k={k:4d}: exact={exact_theta(k):.12f}, "
+            f"oneshot={p_oneshot:.12f}, "
+            f"exact-oneshot={exact_theta(k) - p_oneshot:.3e}"
         )
 
 
