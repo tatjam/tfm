@@ -405,8 +405,13 @@ ya que $cov(a_0, a_0) > 0$. Concluimos por tanto que asumir la distribución Gau
     V - c^2 / idx(P_0, a a) = V - 9/4 idx(P_0, a a) m^2 ≈ 9.07929 ⋅ 10^(-13) > 0,
   $
 
-  por lo que se cumple estrictamente la desigualdad de Cauchy-Schwarz.
+  por lo que se cumple estrictamente la desigualdad de Cauchy-Schwarz. La comparación con el UT secuencial más simple se muestra en la @fig:ut_degradation.
 ]
+
+#figure(
+  image("ut/theta_theta_covariance.svg", width: 95%),
+  caption: [Covarianza $idx(P_k, θ θ)$ para el ejemplo numérico con $Δ t = 1$. Arriba se comparan la forma cerrada exacta, la aproximación gaussiana de Stein y el UT secuencial más simple ($κ = 0$). Abajo se muestra la subestimación respecto a la forma exacta; ambas aproximaciones subestiman y el UT secuencial lo hace ligeramente más.],
+) <fig:ut_degradation>
 
 #pagebreak()
 = El método UT modificado (MUT)
