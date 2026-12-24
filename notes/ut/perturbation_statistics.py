@@ -1,33 +1,26 @@
 #!/usr/bin/env python3
-"""Symbolic statistics of the perturbation around a nominal trajectory.
+"""Symbolic derivation for "Estadísticas de la perturbación" in notes/ut.typ.
 
-This script backs the section "Estadísticas de la perturbación" of
-notes/ut.typ.  The iterated map is the symplectic kick-drift map
+Map (notes/ut.typ, symplectic kick-drift map):
+    g = a_{k+1} = a_k + dt K sin(theta_k)
+    F^a(a, theta)     = a + dt K sin(theta)
+    F^theta(a, theta) = theta + dt omega(a + dt K sin(theta))
 
-    a_{k+1}     = F^a(a_k, theta_k)     = a_k + dt K sin(theta_k)
-    theta_{k+1} = F^theta(a_k, theta_k) = theta_k + dt omega(F^a(a_k, theta_k))
+Code shorthand used below
+    da      = pert(a_k)
+    dtheta  = pert(theta_k)
+    m_a     = pert(mu_k)^(a)
+    m_theta = pert(mu_k)^(theta)
 
-For a nominal trajectory x_k = (a_k, theta_k), let xi_k = pert(x_k) be a
-small random perturbation about that nominal trajectory.  Write
+The script is organised as:
 
-    xi_k = (xi_a, xi_theta)
-    E[xi_k]       = m_k = (m_a, m_theta)
-    Cov(xi_k)     = P_k = [[P_aa, P_a_theta], [P_a_theta, P_theta_theta]]
-    E[xi_k xi_k'] = S_k = P_k + m_k m_k'
-
-The script derives, with SymPy:
-
-1. The Jacobian J_k and the two Hessians H_a, H_theta of F.
-2. The quadratic Taylor terms Q_a, Q_theta of xi_{k+1} = F(x_k + xi_k) - F(x_k).
-3. The mean update E[xi_{k+1}] = J_k m_k + E[Q(xi_k)] + O(E[|xi_k|^3]).
-4. The leading covariance update P_{k+1} = J_k P_k J_k' + O(E[|xi_k|^3]).
-5. The exact covariance update for the quadratically truncated map, in terms
-   of raw moments up to order four (showing why mean/covariance alone do not
-   close the covariance propagation).
-6. The centered (m_k = 0) second-order mean correction c_k.
-7. As a check/special case, the zero-mean Gaussian covariance correction from
-   the quadratic terms, using Wick's theorem:
-       Cov(x' A x, x' B x) = 2 tr(A P B P).
+    A. Taylor expansion of pert(x_{k+1}) around the nominal trajectory.
+    B. Mean of pert(x_{k+1}): only mean and covariance of pert(x_k) enter.
+    C. Centered special case pert(mu_k) = 0 (the quadratic mean correction).
+    D. Covariance of pert(x_{k+1}) to linear order.
+    E. Keeping the quadratic terms in the covariance: at this point, and only
+       here, raw moments of orders 3 and 4 are needed.
+    F. Optional Gaussian check for the fourth-order term.
 """
 
 import sympy as sp
@@ -48,25 +41,49 @@ def clean_derivatives(expr):
     return sp.simplify(expr.xreplace(replacements))
 
 
+def moment_symbol_from_exponents(da, dtheta, exps, moment_dict):
+    """Map da^ea * dtheta^et to the corresponding raw-moment symbol."""
+    raw_indices = []
+    for v, e in zip((0, 1), exps):
+        raw_indices.extend([v] * e)
+    key = tuple(sorted(raw_indices))
+    return moment_dict[key]
+
+
+def build_moment_dicts():
+    """Raw moments of orders 3 and 4, keyed by sorted coordinate indices."""
+    names = {0: "a", 1: "t"}  # t stands for theta
+    moment3 = {}
+    for i in range(2):
+        for j in range(2):
+            for k in range(2):
+                key = tuple(sorted((i, j, k)))
+                if key not in moment3:
+                    suffix = "".join(names[q] for q in key)
+                    moment3[key] = sp.Symbol(f"M3_{suffix}")
+    moment4 = {}
+    for i in range(2):
+        for j in range(2):
+            for k in range(2):
+                for l in range(2):
+                    key = tuple(sorted((i, j, k, l)))
+                    if key not in moment4:
+                        suffix = "".join(names[q] for q in key)
+                        moment4[key] = sp.Symbol(f"M4_{suffix}")
+    return moment3, moment4
+
+
 def main():
     a, theta, dt, K = sp.symbols("a theta dt K", real=True)
-    xi_a, xi_theta = sp.symbols("xi_a xi_theta", real=True)
-    m_a, m_theta = sp.symbols("m_a m_theta", real=True)
-    P_aa, P_a_theta, P_theta_theta = sp.symbols(
-        "P_aa P_a_theta P_theta_theta", real=True
-    )
-    S_aa, S_a_theta, S_theta_theta = sp.symbols(
-        "S_aa S_a_theta S_theta_theta", real=True
-    )
+    da, dtheta = sp.symbols("da dtheta", real=True)
     omega = sp.Function("omega")
 
     g = a + dt * K * sp.sin(theta)
     F_a = a + dt * K * sp.sin(theta)
     F_theta = theta + dt * omega(g)
-    xi = sp.Matrix([xi_a, xi_theta])
 
     # ------------------------------------------------------------------
-    # 1. Jacobian and Hessians
+    # A. Taylor expansion of the perturbation map
     # ------------------------------------------------------------------
     grads = []
     hessians = []
@@ -83,158 +100,160 @@ def main():
         grads.append(grad)
         hessians.append(H)
 
-    J = sp.Matrix(
-        [[grads[0][0], grads[0][1]], [grads[1][0], grads[1][1]]]
-    )
+    J = sp.Matrix([[grads[0][0], grads[0][1]], [grads[1][0], grads[1][1]]])
     H_a, H_theta = hessians
+    dvec = sp.Matrix([da, dtheta])
 
+    linear_a = clean_derivatives((grads[0].T * dvec)[0])
+    linear_theta = clean_derivatives((grads[1].T * dvec)[0])
+
+    quadratic_a = clean_derivatives(sp.Rational(1, 2) * (dvec.T * H_a * dvec)[0])
+    quadratic_theta = clean_derivatives(
+        sp.Rational(1, 2) * (dvec.T * H_theta * dvec)[0]
+    )
+
+    assert sp.simplify(J.det() - 1) == 0
+
+    expected_quadratic_a = sp.expand(-dt * K / 2 * sp.sin(theta) * dtheta**2)
+    expected_quadratic_theta = sp.expand(
+        dt / 2 * sp.Symbol("omega''(g)") * (da + dt * K * sp.cos(theta) * dtheta) ** 2
+        - dt**2 * K / 2 * sp.Symbol("omega'(g)") * sp.sin(theta) * dtheta**2
+    )
+    assert sp.simplify(quadratic_a - expected_quadratic_a) == 0
+    assert sp.simplify(quadratic_theta - expected_quadratic_theta) == 0
+
+    print("A. Taylor expansion around the nominal trajectory")
+    print("---------------------------------------------------")
     print("g = a_{k+1} =", g)
     print()
-    print("Jacobian J_k = dF/dx:")
+    print("Jacobian J_k = dF/dx at the nominal point:")
     sp.pprint(J)
     print("det(J_k) =", sp.simplify(J.det()))
     print()
+    print("pert(a_{k+1}) linear part:")
+    print(" ", sp.expand(linear_a))
+    print("pert(a_{k+1}) quadratic part:")
+    print(" ", sp.expand(quadratic_a))
+    print()
+    print("pert(theta_{k+1}) linear part:")
+    print(" ", sp.expand(linear_theta))
+    print("pert(theta_{k+1}) quadratic part:")
+    print(" ", sp.expand(quadratic_theta))
+    print()
+    print("Hessians used above:")
     print("H_a =")
     sp.pprint(H_a)
     print("H_theta =")
     sp.pprint(H_theta)
     print()
-
-    # ------------------------------------------------------------------
-    # 2. Quadratic terms Q_i(xi) = 1/2 xi' H_i xi
-    # ------------------------------------------------------------------
-    Q = []
-    for H in (H_a, H_theta):
-        q = clean_derivatives(sp.Rational(1, 2) * (xi.T * H * xi)[0])
-        Q.append(sp.expand(q))
-    Q_a, Q_theta = Q
-
-    print("Q_a(xi) =", Q_a)
-    print("Q_theta(xi) =", Q_theta)
-    print()
-
-    assert sp.simplify(J.det() - 1) == 0
-
-    # The quadratic terms in the note, lines 522-525.
-    expected_Q_a = sp.expand(
-        -dt * K / 2 * sp.sin(theta) * xi_theta**2
-    )
-    expected_Q_theta = sp.expand(
-        dt / 2
-        * sp.Symbol("omega''(g)")
-        * (xi_a + dt * K * sp.cos(theta) * xi_theta) ** 2
-        - dt**2 * K / 2 * sp.Symbol("omega'(g)") * sp.sin(theta) * xi_theta**2
-    )
-    assert sp.simplify(Q_a - expected_Q_a) == 0
-    assert sp.simplify(Q_theta - expected_Q_theta) == 0
-    print("Check: Q_a and Q_theta match the expansions in notes/ut.typ.")
+    print("Check: linear and quadratic terms match the expansion in notes/ut.typ.")
     print()
 
     # ------------------------------------------------------------------
-    # 3. Mean update
+    # B. Mean: only mean and covariance of pert(x_k) are needed
     # ------------------------------------------------------------------
-    raw_second = {
-        xi_a**2: S_aa,
-        xi_a * xi_theta: S_a_theta,
-        xi_theta * xi_a: S_a_theta,
-        xi_theta**2: S_theta_theta,
+    m_a, m_theta = sp.symbols("m_a m_theta", real=True)
+    P_aa, P_a_theta, P_theta_theta = sp.symbols(
+        "P_aa P_a_theta P_theta_theta", real=True
+    )
+
+    # Expectations of the quadratic monomials, directly from the definitions
+    # of mean and covariance:
+    #   E[da^2]        = Cov(a_k,a_k) + E[da]^2
+    #   E[da*dtheta]   = Cov(a_k,theta_k) + E[da] E[dtheta]
+    #   E[dtheta^2]    = Cov(theta_k,theta_k) + E[dtheta]^2
+    second_moment_substitution = {
+        da**2: P_aa + m_a**2,
+        da * dtheta: P_a_theta + m_a * m_theta,
+        dtheta * da: P_a_theta + m_a * m_theta,
+        dtheta**2: P_theta_theta + m_theta**2,
     }
 
-    E_Q_a_raw = sp.expand(Q_a.subs(raw_second))
-    E_Q_theta_raw = sp.expand(Q_theta.subs(raw_second))
+    E_quadratic_a = sp.expand(quadratic_a.subs(second_moment_substitution))
+    E_quadratic_theta = sp.expand(quadratic_theta.subs(second_moment_substitution))
 
-    print("Expectation with S_k = E[xi_k xi_k'] (raw second moments):")
-    print("  E[Q_a]     =", E_Q_a_raw)
-    print("  E[Q_theta] =", E_Q_theta_raw)
+    mvec = sp.Matrix([m_a, m_theta])
+    m_next_linear = J * mvec
+    mean_next_a = sp.expand(m_next_linear[0] + E_quadratic_a)
+    mean_next_theta = sp.expand(m_next_linear[1] + E_quadratic_theta)
+
+    print("B. Mean of the propagated perturbation")
+    print("---------------------------------------")
+    print("The expectations needed from the quadratic terms are")
+    print("  E[da^2]          =", second_moment_substitution[da**2])
+    print("  E[da*dtheta]     =", second_moment_substitution[da * dtheta])
+    print("  E[dtheta^2]      =", second_moment_substitution[dtheta**2])
+    print()
+    print("  E[quadratic_a]     =", E_quadratic_a)
+    print("  E[quadratic_theta] =", E_quadratic_theta)
+    print()
+    print("Hence, up to O(E[|pert(x_k)|^3]):")
+    print("  m_{k+1,a}     =", mean_next_a)
+    print("  m_{k+1,theta} =", mean_next_theta)
     print()
 
-    # S_ij = P_ij + m_i m_j.
-    raw_from_centered = {
-        S_aa: P_aa + m_a**2,
-        S_a_theta: P_a_theta + m_a * m_theta,
-        S_theta_theta: P_theta_theta + m_theta**2,
-    }
-    mean_a = sp.expand(
-        (J[0, 0] * m_a + J[0, 1] * m_theta + E_Q_a_raw).subs(raw_from_centered)
-    )
-    mean_theta = sp.expand(
-        (J[1, 0] * m_a + J[1, 1] * m_theta + E_Q_theta_raw).subs(
-            raw_from_centered
-        )
-    )
-    print("Mean update (in terms of m_k and P_k), up to O(E[|xi|^3]):")
-    print("  m_{k+1,a}     =", mean_a)
-    print("  m_{k+1,theta} =", mean_theta)
-    print()
+    # ------------------------------------------------------------------
+    # C. Centered special case pert(mu_k) = 0
+    # ------------------------------------------------------------------
+    c_a = sp.expand(E_quadratic_a.subs({m_a: 0, m_theta: 0}))
+    c_theta = sp.expand(E_quadratic_theta.subs({m_a: 0, m_theta: 0}))
 
-    # Centered-at-mean case m_k = 0: mean correction c_k.
-    c_a = sp.expand(mean_a.subs({m_a: 0, m_theta: 0}))
-    c_theta = sp.expand(mean_theta.subs({m_a: 0, m_theta: 0}))
-    print("Zero-mean correction c_k = E[xi_{k+1}] for m_k = 0:")
+    print("C. Centered special case pert(mu_k) = 0")
+    print("--------------------------------------")
     print("  c_a     =", c_a)
     print("  c_theta =", c_theta)
     print()
 
     # ------------------------------------------------------------------
-    # 4. Leading covariance update
+    # D. Covariance to linear order
     # ------------------------------------------------------------------
-    P = sp.Matrix([[P_aa, P_a_theta], [P_a_theta, P_theta_theta]])
-    cov_leading = sp.simplify(J * P * J.T)
-    print("Leading covariance update P_{k+1} = J_k P_k J_k' + O(E[|xi|^3]):")
-    sp.pprint(cov_leading)
+    Pmat = sp.Matrix([[P_aa, P_a_theta], [P_a_theta, P_theta_theta]])
+    cov_linear = sp.simplify(J * Pmat * J.T)
+
+    print("D. Covariance to linear order")
+    print("-----------------------------")
+    print("By definition:")
+    print(
+        "  pert(P_{k+1}) = E[(pert(x_{k+1}) - pert(mu_{k+1}))"
+        " (pert(x_{k+1}) - pert(mu_{k+1}))']"
+    )
+    print("Using only the linear part of the map gives:")
+    print("  pert(P_{k+1}) = J_k pert(P_k) J_k' + O(E[|pert(x_k)|^3])")
+    print()
+    print("J_k P_k J_k' =")
+    sp.pprint(cov_linear)
     print()
 
     # ------------------------------------------------------------------
-    # 5. Exact covariance for the quadratically truncated map
+    # E. Keeping the quadratic terms in the covariance
     # ------------------------------------------------------------------
-    # Write xi' = J xi + Q(xi) + O(|xi|^3), with Q = (Q_a, Q_theta)'.
-    # Then
-    #   E[xi' xi''] = J S J' + J E[xi Q'] + E[Q xi'] J' + E[Q Q']
-    # and P_{k+1} = E[xi' xi''] - m_{k+1} m_{k+1}'.
-    #
-    # Expand E[xi_i Q_p] and E[Q_i Q_p] in raw moment symbols.
-    moment3 = {}
-    for i in range(2):
-        for j in range(2):
-            for k in range(2):
-                key = tuple(sorted((i, j, k)))
-                if key not in moment3:
-                    moment3[key] = sp.Symbol(
-                        "M3_" + "".join(("a" if q == 0 else "t") for q in key)
-                    )
-    moment4 = {}
-    for i in range(2):
-        for j in range(2):
-            for k in range(2):
-                for l in range(2):
-                    key = tuple(sorted((i, j, k, l)))
-                    if key not in moment4:
-                        moment4[key] = sp.Symbol(
-                            "M4_" + "".join(("a" if q == 0 else "t") for q in key)
-                        )
+    # Now—and only now—third and fourth raw moments are needed.
+    moment3, moment4 = build_moment_dicts()
 
-    # Polynomial coefficient representation for Q_i in xi_a, xi_theta.
-    vars2 = (xi_a, xi_theta)
+    print("E. Keeping the quadratic terms in the covariance")
+    print("-------------------------------------------------")
+    print("At this point the following raw moments appear:")
+    for key, sym in sorted(moment3.items()):
+        labels = " ".join(("da" if q == 0 else "dtheta") for q in key)
+        print(f"  {sym} = E[{labels}]")
+    for key, sym in sorted(moment4.items()):
+        labels = " ".join(("da" if q == 0 else "dtheta") for q in key)
+        print(f"  {sym} = E[{labels}]")
+    print()
 
-    def monomial_coeffs(poly, vars_):
-        poly = sp.Poly(poly, *vars_)
-        return {
-            tuple(exp): coeff
-            for exp, coeff in poly.terms()
-        }
+    # We keep the full quadratic Taylor map:
+    #   pert(x_{k+1}) = J pert(x_k) + Q(pert(x_k)) + O(|pert(x_k)|^3)
+    # with Q = (quadratic_a, quadratic_theta).
+    Q = [sp.expand(quadratic_a), sp.expand(quadratic_theta)]
+    vars2 = (da, dtheta)
 
-    # E[xi_j Q_p] = sum_{lm} 1/2 H_p[l,m] E[xi_j xi_l xi_m].
-    # Build dicts indexed by unique polynomial monomials.
-    def moment_symbol_from_exponents(exps, moment_dict, indices):
-        raw = []
-        for v, e in zip(indices, exps):
-            raw.extend([v] * e)
-        key = tuple(sorted(raw))
-        return moment_dict[key]
+    def monomial_coeffs(poly):
+        return {exp: coeff for exp, coeff in sp.Poly(poly, *vars2).terms()}
 
-    E_xiQ = sp.zeros(2, 2)  # E_xiQ[j, p] = E[xi_j Q_p]
-    for p, H in enumerate((H_a, H_theta)):
-        coeffs = monomial_coeffs(Q[p], vars2)
+    # E[pert_j * Q_p], j = a or theta, p = a or theta.
+    E_pert_Q = sp.zeros(2, 2)
+    for p, Qp in enumerate(Q):
+        coeffs = monomial_coeffs(Qp)
         for j in range(2):
             total = 0
             for (ea, et), coeff in coeffs.items():
@@ -242,80 +261,87 @@ def main():
                 exps[j] += 1
                 assert sum(exps) == 3
                 total += coeff * moment_symbol_from_exponents(
-                    exps, moment3, (0, 1)
+                    da, dtheta, tuple(exps), moment3
                 )
-            E_xiQ[j, p] = sp.expand(total)
+            E_pert_Q[j, p] = sp.expand(total)
 
-    E_QQ = sp.zeros(2, 2)  # E_QQ[i, p] = E[Q_i Q_p]
-    for i, Qi in enumerate((Q_a, Q_theta)):
-        ci = monomial_coeffs(Qi, vars2)
-        for p, Qp in enumerate((Q_a, Q_theta)):
-            cp = monomial_coeffs(Qp, vars2)
+    # E[Q_i * Q_p], i,p = a or theta.
+    E_QQ = sp.zeros(2, 2)
+    for i, Qi in enumerate(Q):
+        ci = monomial_coeffs(Qi)
+        for p, Qp in enumerate(Q):
+            cp = monomial_coeffs(Qp)
             total = 0
-            for (eia, eit), ci_coeff in ci.items():
-                for (epa, ept), cp_coeff in cp.items():
-                    exps = [eia + epa, eit + ept]
+            for (eia, eit), c_i in ci.items():
+                for (epa, ept), c_p in cp.items():
+                    exps = (eia + epa, eit + ept)
                     assert sum(exps) == 4
                     total += (
-                        ci_coeff
-                        * cp_coeff
-                        * moment_symbol_from_exponents(exps, moment4, (0, 1))
+                        c_i
+                        * c_p
+                        * moment_symbol_from_exponents(da, dtheta, exps, moment4)
                     )
             E_QQ[i, p] = sp.expand(total)
 
-    S = sp.Matrix([[S_aa, S_a_theta], [S_a_theta, S_theta_theta]])
-    m_next = sp.Matrix(
-        [
-            sp.expand((J * sp.Matrix([m_a, m_theta]))[0] + E_Q_a_raw),
-            sp.expand((J * sp.Matrix([m_a, m_theta]))[1] + E_Q_theta_raw),
-        ]
-    )
-    raw_second_next = sp.simplify(
-        J * S * J.T + J * E_xiQ + (J * E_xiQ).T + E_QQ
-    )
-    cov_quadratic = sp.simplify(
-        raw_second_next - m_next * m_next.T
-    )
-    assert sp.simplify(cov_quadratic - cov_quadratic.T) == sp.zeros(2, 2)
-
-    print("Exact quadratic-Taylor covariance (requires raw moments up to 4):")
-    print("  E[xi_{k+1} xi_{k+1}'] = J S J' + J E[xi Q'] + E[Q xi'] J' + E[Q Q']")
-    print("  P_{k+1} = E[xi_{k+1} xi_{k+1}'] - m_{k+1} m_{k+1}'")
-    print("with")
-    print("  E[xi_j Q_p] = 1/2 sum_{lm} H_p[l,m] E[xi_j xi_l xi_m]")
-    print("  E[Q_i Q_p]  = 1/4 sum_{j l m n} H_i[j,l] H_p[m,n] E[xi_j xi_l xi_m xi_n]")
+    print("The two expectations that are not determined by mean/covariance alone are:")
     print()
-    print("Explicit E[xi_j Q_p]:")
-    sp.pprint(E_xiQ)
+    print("  E[pert_i(x_k) Q_p(pert(x_k))]")
+    sp.pprint(E_pert_Q)
     print()
-    print("Explicit E[Q_i Q_p]:")
+    print("  E[Q_i(pert(x_k)) Q_p(pert(x_k))]")
     sp.pprint(E_QQ)
     print()
 
+    # Raw second moments of pert(x_k), written directly as P + m m'.
+    raw_second = Pmat + mvec * mvec.T
+    mean_next = sp.Matrix([mean_next_a, mean_next_theta])
+    raw_second_next = sp.simplify(
+        J * raw_second * J.T + J * E_pert_Q + (J * E_pert_Q).T + E_QQ
+    )
+    cov_quadratic = sp.simplify(raw_second_next - mean_next * mean_next.T)
+    assert sp.simplify(cov_quadratic - cov_quadratic.T) == sp.zeros(2, 2)
+
+    print("Therefore:")
+    print("  E[pert(x_{k+1}) pert(x_{k+1})']")
+    print("    = J_k (P_k + m_k m_k') J_k'")
+    print("      + J_k E[pert(x_k) Q_k(pert(x_k))']")
+    print("      + E[Q_k(pert(x_k)) pert(x_k)'] J_k'")
+    print("      + E[Q_k(pert(x_k)) Q_k(pert(x_k))']")
+    print("      + O(E[|pert(x_k)|^4]),")
+    print("and")
+    print("  pert(P_{k+1}) = E[pert(x_{k+1}) pert(x_{k+1})']")
+    print("                  - pert(mu_{k+1}) pert(mu_{k+1})'.")
+    print()
+    print("Conclusion: after keeping the quadratic terms, the covariance is not")
+    print("closed in terms of pert(mu_k) and pert(P_k) alone; moments of orders")
+    print("3 and 4 enter. A closure assumption (e.g. Gaussianity) is needed to")
+    print("express them in terms of the mean and covariance.")
+    print()
+
     # ------------------------------------------------------------------
-    # 6. Zero-mean Gaussian check for the O(|xi|^4) covariance correction
+    # F. Optional Gaussian check
     # ------------------------------------------------------------------
-    # For xi ~ N(0, P), E[xi_j Q_p] = 0 (third moments vanish), while for
-    # symmetric A, B and x ~ N(0, P):
-    #   Cov(x' A x, x' B x) = 2 tr(A P B P).
-    # Here Q_i = 1/2 xi' H_i xi, so
-    #   E[Q_i Q_p] = 1/2 tr(H_i P H_p P) + (1/4) tr(H_i P) tr(H_p P).
-    # Hence Cov(Q_i, Q_p) = 1/2 tr(H_i P H_p P).
+    # If xi = pert(x_k) is zero-mean Gaussian with covariance P, then
+    #   E[pert_j Q_p] = 0
+    # and, with Q_i = 1/2 xi' H_i xi,
+    #   Cov(Q_i, Q_p) = 1/2 tr(H_i P H_p P).
     cov_Q_gaussian = sp.zeros(2, 2)
     for i, Hi in enumerate((H_a, H_theta)):
         for p, Hp in enumerate((H_a, H_theta)):
             cov_Q_gaussian[i, p] = sp.simplify(
-                sp.Rational(1, 2) * sp.trace(Hi * P * Hp * P)
+                sp.Rational(1, 2) * sp.trace(Hi * Pmat * Hp * Pmat)
             )
 
-    print("Zero-mean Gaussian covariance correction from Q:")
+    print("F. Optional zero-mean Gaussian check")
+    print("------------------------------------")
+    print("For a zero-mean Gaussian perturbation:")
+    print("  E[pert_j Q_p] = 0")
     print("  Cov(Q_i, Q_p) = 1/2 tr(H_i P H_p P)")
     sp.pprint(cov_Q_gaussian)
     print()
 
-    # Sanity check: the explicit note formula for Q_theta and the symbolic
-    # expectation E[Q_theta] agree.
-    print("Check: E[Q_theta] =", E_Q_theta_raw)
+    # Also retain the exact input perturbation substitutions for debugging.
+    print("Check: J_k det =", sp.simplify(J.det()))
 
 
 if __name__ == "__main__":
