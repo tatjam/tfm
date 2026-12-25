@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""One kick-drift cycle for omega(a) = exp(-3a/2), plus a morphed shape."""
+"""A short kick-drift arc for omega(a) = exp(-3a/2), plus a morphed shape."""
 
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 
-dt, K = 0.1, 0.1
+dt, K, arc = 0.1, 0.05, 1.0
 a0, theta0 = 1.0, np.pi / 2
 omega = lambda a: np.exp(-1.5 * a)
 
-# Nominal trajectory: exactly one turn in theta.
+# Nominal trajectory: a short arc in theta.
 a, theta = a0, theta0
 A, T = [a], [theta]
-while theta < theta0 + 2 * np.pi:
+while theta < theta0 + arc:
     a += dt * K * np.sin(theta)
     theta += dt * omega(a)
     A.append(a)
@@ -21,7 +21,7 @@ while theta < theta0 + 2 * np.pi:
 N = len(A) - 1
 
 # Small initial circle in (theta, a), evolved by the same map.
-r = 0.02
+r = 0.03
 phi = np.linspace(0, 2 * np.pi, 200)
 shape_a0 = a0 + r * np.cos(phi)
 shape_t0 = theta0 + r * np.sin(phi)
