@@ -58,7 +58,7 @@ F = sp.Matrix([g, θ + Δt_s * ω(g)])
 J_sym = F.jacobian([a, θ])
 subs = {
     a: sp.nsimplify(a0),
-    θ: sp.pi / 2,
+    θ: sp.nsimplify(θ0, [sp.pi]),
     Δt_s: sp.nsimplify(Δt),
     K_s: sp.nsimplify(K),
 }
@@ -67,7 +67,7 @@ J = np.array(J_exact.evalf().tolist(), dtype=float)
 x_next = np.array([sp.N(expr.subs(subs), 12) for expr in F], dtype=float)
 a_next, θ_next = x_next
 
-print("Linearization point: (a, θ) = ({:g}, π/2)".format(a0))
+print(f"Linearization point: (a, θ) = ({a0:g}, {θ0 / np.pi:g}π)")
 print("Covariance P_k (a, θ) =")
 print(P_k)
 print("Jacobian J_k =")
