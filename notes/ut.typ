@@ -428,7 +428,7 @@ $
   H(a, θ) = H_0 (a) + V(θ),
 $
 
-siendo $V(θ)$ un potencial suave y $H_0 '(a) = ω(a)$ cierta función. Definimos la función de patada
+siendo $V(θ)$ un potencial perturbador suave y $H_0 '(a) = ω(a)$ cierta función. Definimos la perturbación
 
 $
   u(θ) = -V'(θ),
