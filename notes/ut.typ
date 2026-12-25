@@ -508,14 +508,14 @@ $
     idx(Q_k, θ)(pert(x_k))
   ) = mat(
     1/2 pert(x_k)^TT H_idx(F, a) pert(x_k);
-    1/2 pert(x_k)^TT H_idx(F, θ) pert(x_k);
+    1/2 pert(x_k)^TT H_idx(F, θ) pert(x_k)
   )
 $
 
 de nuevo con las derivadas y Hessiano evaluados en $(a_k, θ_k)$. Con esta notación, podemos escribir
 
 $
-  pert(x_(k+1)) = J_k pert(x_k) + Q_k (pert(x_k)) + O(norm(x_k)^3).
+  pert(x_(k+1)) = J_k pert(x_k) + Q_k (pert(x_k)) + O(norm(pert(x_k))^3).
 $
 
 
@@ -562,12 +562,25 @@ $
                          & + (dt pert(a_k)^2 ω''(a_(k+1))) / 2.
 $
 
-Apreciamos como la mayoría de los términos son constantes ante el valor esperado, pero necesitamos expandir
+Apreciamos como la mayoría de los términos son constantes ante el valor esperado, pero necesitamos expandir los términos cuadráticos en $pert(x_k)$. Para ello, utilizamos la identidad $cov(x, y) = expec(x y) - expec(x) expec(y)$, para obtener
 
 $
-  expec(pert(θ_k)^2) = ,\
-  expec(pert(a_k) pert(θ_k)) = ,\
-  expec(pert(a_k)^2) =
+  expec(pert(a_k)^2) = cov(pert(a_k), pert(a_k)) + expec(pert(a_k))^2 = idx(pert(P_k), a a) + idx(pert(μ_k), a)^2,\
+  expec(pert(θ_k)^2) = cov(pert(θ_k), pert(θ_k)) + expec(pert(θ_k))^2 = idx(pert(P_k), θ θ) + idx(pert(μ_k), θ)^2,\
+  expec(pert(a_k) pert(θ_k)) = cov(pert(a_k), pert(θ_k)) + expec(pert(a_k)) expec(pert(θ_k)) = idx(pert(P_k), a θ) + idx(pert(μ_k), a) idx(pert(μ_k), θ).
+$
+
+Simplificando (ver `statistics.py`), podemos escribir la media completa
+
+$
+  pert(μ_(k+1)) = J_k pert(μ_k) - (K dt)/2 sin(θ_k) idx(S_k, θ θ) mat(1; dt ω'(a_(k+1))) + (dt ω''(a_(k+1))) / 2 (v_k^TT S_k v_k) mat(0; 1) + O(expec(norm(pert(x_k))^3))
+$
+
+dónde
+
+$
+  v_k = mat(1; pdv(idx(F, a), θ)),\
+  S_k = pert(P_k) + pert(μ_k) pert(μ_k)^TT.
 $
 
 = El método UT modificado (MUT)
