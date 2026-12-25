@@ -6,7 +6,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-dt, K, arc = 0.1, 0.05, 1.4
+dt, K, arc = 0.1, 0.05, 2.0
 a0, theta0 = 1.0, np.pi / 2
 omega = lambda a: np.exp(-1.5 * a)
 
@@ -21,7 +21,7 @@ while theta < theta0 + arc:
 N = len(A) - 1
 
 # Small initial circle in (theta, a), evolved by the same map.
-r = 0.10
+r = 0.11
 phi = np.linspace(0, 2 * np.pi, 200)
 shape_a0 = a0 + r * np.cos(phi)
 shape_t0 = theta0 + r * np.sin(phi)
@@ -46,8 +46,8 @@ ax.set_ylim(ymin - 0.12 * (ymax - ymin), ymax + 0.12 * (ymax - ymin))
 xmin, xmax = ax.get_xlim()
 ymin, ymax = ax.get_ylim()
 TG, AG = np.meshgrid(
-    np.linspace(xmin, xmax, 15),
-    np.linspace(ymin, ymax, 10),
+    np.linspace(xmin, xmax, 12),
+    np.linspace(ymin, ymax, 8),
 )
 ax.quiver(
     TG,
@@ -58,8 +58,8 @@ ax.quiver(
     alpha=0.8,
     angles="xy",
     scale_units="xy",
-    scale=5,
-    width=0.0035,
+    scale=2.5,
+    width=0.004,
     pivot="mid",
     zorder=0,
 )
