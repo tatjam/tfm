@@ -60,14 +60,25 @@ a_next, θ_next = x_next
 
 circle_θ = θ0 + δθ
 circle_a = a0 + δa
+
+# Image under the affine linearized map.
 image_θ = θ_next + δ_next[1]
 image_a = a_next + δ_next[0]
+
+# Image of the same sampled circle under the exact nonlinear map.
+F_num = sp.lambdify((a, θ, Δt_s, K_s), F, modules="numpy")
+exact_next = np.asarray(F_num(circle_a, circle_θ, Δt, K)).reshape(2, -1)
+exact_a, exact_θ = exact_next
+print(
+    "max |exact - linear| =",
+    f"{np.max(np.hypot(exact_a - image_a, exact_θ - image_θ)):.3e}",
+)
 
 fig, ax = plt.subplots(figsize=(6.5, 5.2))
 
 # Bounds covering both the original circle and its linearized image.
-all_θ = np.concatenate([circle_θ, image_θ, [θ0, θ_next]])
-all_a = np.concatenate([circle_a, image_a, [a0, a_next]])
+all_θ = np.concatenate([circle_θ, image_θ, exact_θ, [θ0, θ_next]])
+all_a = np.concatenate([circle_a, image_a, exact_a, [a0, a_next]])
 pad_θ = 0.25 * (all_θ.max() - all_θ.min())
 pad_a = 0.25 * (all_a.max() - all_a.min())
 xmin, xmax = all_θ.min() - pad_θ, all_θ.max() + pad_θ
@@ -97,9 +108,11 @@ ax.quiver(
 ax.fill(circle_θ, circle_a, color="C0", alpha=0.10, zorder=1)
 ax.plot(circle_θ, circle_a, color="C0", lw=1.8,
         label=r"circle around $x_k^*$", zorder=2)
-ax.fill(image_θ, image_a, color="C1", alpha=0.12, zorder=1)
-ax.plot(image_θ, image_a, color="C1", lw=1.8,
-        label=r"image under $J_k$ around $x_{k+1}^*$", zorder=2)
+ax.fill(image_θ, image_a, color="C1", alpha=0.10, zorder=1)
+ax.plot(image_θ, image_a, color="C1", lw=1.6, ls="--",
+        label=r"linearized image under $J_k$ around $x_{k+1}^*$", zorder=2)
+ax.plot(exact_θ, exact_a, color="C2", lw=1.8,
+        label="exact map image (sampled circle)", zorder=3)
 
 # Nominal points and their linearized displacement.
 ax.plot([θ0], [a0], "o", color="C0", ms=6, zorder=3)
