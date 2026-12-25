@@ -428,13 +428,11 @@ $
   H(a, θ) = H_0 (a) + V(θ),
 $
 
-siendo $V(θ)$ un potencial perturbador suave y $H_0 '(a) = ω(a)$ cierta función. Definimos la perturbación
+siendo $V(θ)$ un potencial suave y $H_0 '(a) = ω(a)$ cierta función. Definimos la fuerza adicional
 
 $
-  u(θ) = -V'(θ),
+  u(θ) = -V'(θ).
 $
-
-de modo que el caso anterior $V(θ) = K cos(θ)$ corresponde a $u(θ) = K sin(θ)$, $u'(θ) = K cos(θ)$ y $u''(θ) = -K sin(θ)$.
 
 Si bien este sistema completo no tiene solución analítica para escribir en forma de "paso", consideremos la separación del Hamiltoniano en dos. Primero el primer término,
 
