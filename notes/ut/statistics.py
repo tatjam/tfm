@@ -60,11 +60,15 @@ def main():
 
     print("1. Mean of the propagated perturbation")
     print("---------------------------------------")
-    print("E[Q_a] =", E_Q_a)
-    print("E[Q_θ] =", E_Q_θ)
+    print("E[Q_a] =")
+    sp.pprint(E_Q_a)
+    print("E[Q_θ] =")
+    sp.pprint(E_Q_θ)
     print()
-    print("m_{k+1,a} =", mean_next[0])
-    print("m_{k+1,θ} =", mean_next[1])
+    print("m_{k+1,a} =")
+    sp.pprint(mean_next[0])
+    print("m_{k+1,θ} =")
+    sp.pprint(mean_next[1])
     print()
 
     # ------------------------------------------------------------------
@@ -82,9 +86,12 @@ def main():
     print("-----------------------------")
     print("pert(P_{k+1}) = J_k pert(P_k) J_k' + O(E[|pert(x_k)|^3])")
     print()
-    print("P_{k+1,aa} =", cov_linear[0, 0])
-    print("P_{k+1,aθ} =", cov_linear[0, 1])
-    print("P_{k+1,θθ} =", cov_linear[1, 1])
+    print("P_{k+1,aa} =")
+    sp.pprint(cov_linear[0, 0])
+    print("P_{k+1,aθ} =")
+    sp.pprint(cov_linear[0, 1])
+    print("P_{k+1,θθ} =")
+    sp.pprint(cov_linear[1, 1])
     print()
 
     # Future step once third and fourth moments are written in the notes:

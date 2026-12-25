@@ -94,14 +94,18 @@ def build_system():
 def main():
     system = build_system()
 
-    print("g = a_{k+1} =", system["g"])
-    print("F^a         =", system["F_a"])
-    print("F^θ         =", system["F_θ"])
+    print("g = a_{k+1} =")
+    sp.pprint(system["g"])
+    print("F^a =")
+    sp.pprint(system["F_a"])
+    print("F^θ =")
+    sp.pprint(system["F_θ"])
     print()
 
     print("J_k =")
     sp.pprint(system["J"])
-    print("det(J_k) =", sp.simplify(system["J"].det()))
+    print("det(J_k) =")
+    sp.pprint(sp.simplify(system["J"].det()))
     print()
 
     for name, H, linear, quadratic in [
