@@ -20,8 +20,8 @@ import sympy as sp
 
 # Linearization / nominal parameters.
 Δt = 1.0
-K = 0.05
-a0, θ0 = 1.0, np.pi / 2
+K = 0.5
+a0, θ0 = 0.0, 2.8
 
 # Mean-locus radius from the notes: ||pert(mu_k)|| = 0.1.
 mean_radius = 0.1
@@ -30,8 +30,8 @@ mean_radius = 0.1
 # Replace this placeholder by the covariance you want to study.
 P_k = np.array(
     [
-        [0.01, 0.0],
-        [0.0, 0.01],
+        [0.1, 0.0],
+        [0.0, 0.1],
     ]
 )
 
@@ -90,6 +90,7 @@ z = rng.standard_normal((2, N_MC))
 δ = L @ z
 δa, δθ = δ
 
+
 def exact_map(a_in, θ_in):
     a_out = a_in + Δt * K * np.sin(θ_in)
     θ_out = θ_in + Δt * np.exp(-1.5 * a_out)
@@ -146,12 +147,24 @@ ax.quiver(
 )
 
 ax.fill(circle_θ, circle_a, color="C0", alpha=0.10, zorder=1)
-ax.plot(circle_θ, circle_a, color="C0", lw=1.8,
-        label=r"initial mean circle $\|\mathrm{pert}(\mu_k)\|=0.1$", zorder=2)
-ax.plot(first_θ, first_a, color="C1", lw=1.8, ls="--",
-        label=r"first-order Jacobian locus $J_k\,\mathrm{pert}(\mu_k)$", zorder=3)
-ax.plot(mc_θ, mc_a, color="C2", lw=2.0,
-        label="Monte Carlo locus of means", zorder=4)
+ax.plot(
+    circle_θ,
+    circle_a,
+    color="C0",
+    lw=1.8,
+    label=r"$\|\mu_k^*\|=0.1$",
+    zorder=2,
+)
+ax.plot(
+    first_θ,
+    first_a,
+    color="C1",
+    lw=1.8,
+    ls="--",
+    label=r"$J_k\,\mu_k^*$",
+    zorder=3,
+)
+ax.plot(mc_θ, mc_a, color="C2", lw=2.0, label="$\mu_{k + 1}^*$", zorder=4)
 
 # Nominal points and their step displacement.
 ax.plot([θ0], [a0], "o", color="C0", ms=5, zorder=5)
