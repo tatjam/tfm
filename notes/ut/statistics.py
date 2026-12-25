@@ -61,31 +61,32 @@ def main():
     E_Q = sp.Matrix([E_Q_a, E_Q_θ])
     mean_next = sp.expand(J * mvec + E_Q)
 
-    # Compact abbreviations for the mean update.
-    α_k, B_k = sp.symbols("α_k B_k", real=True)
-    μ_star, σ2_star = sp.symbols("μ_* σ_*²", real=True)
+    # Compact form using the raw second moment S_k = P_k + m_k m_k^T.
+    α_k = sp.Symbol("α_k", real=True)
+    S_aa, S_aθ, S_θθ = sp.symbols("S_aa S_aθ S_θθ", real=True)
     ωp, ωpp = sp.symbols("ω'(g) ω''(g)")
 
     α_def = sp.diff(system["g"], θ)
-    B_def = sp.factor(-E_Q_a)
-    μ_star_def = m_a + α_def * m_θ
-    σ2_star_def = P_aa + 2 * α_def * P_aθ + α_def**2 * P_θθ
+    S_aa_def = P_aa + m_a**2
+    S_aθ_def = P_aθ + m_a * m_θ
+    S_θθ_def = P_θθ + m_θ**2
 
-    mean_neat = sp.Matrix(
-        [
-            m_a + α_k * m_θ - B_k,
-            Δt * ωp * m_a
-            + (1 + α_k * Δt * ωp) * m_θ
-            + Δt * ωpp / 2 * (μ_star**2 + σ2_star)
-            - Δt * ωp * B_k,
-        ]
+    S_k = sp.Matrix([[S_aa, S_aθ], [S_aθ, S_θθ]])
+    v_k = sp.Matrix([1, α_k])
+    J_sym = sp.Matrix([[1, α_k], [Δt * ωp, 1 + α_k * Δt * ωp]])
+
+    vSv = (v_k.T * S_k * v_k)[0]
+    mean_neat = (
+        J_sym * mvec
+        - Δt * K * sp.sin(θ) / 2 * S_θθ * sp.Matrix([1, Δt * ωp])
+        + Δt * ωpp / 2 * vSv * sp.Matrix([0, 1])
     )
 
     neat_substitution = {
         α_k: α_def,
-        B_k: B_def,
-        μ_star: μ_star_def,
-        σ2_star: σ2_star_def,
+        S_aa: S_aa_def,
+        S_aθ: S_aθ_def,
+        S_θθ: S_θθ_def,
     }
     assert (
         sp.simplify(
@@ -104,17 +105,19 @@ def main():
     print("With the abbreviations")
     print("α_k =")
     sp.pprint(α_def)
-    print("B_k =")
-    sp.pprint(B_def)
-    print("μ_* =")
-    sp.pprint(μ_star_def)
-    print("σ_*² =")
-    sp.pprint(σ2_star_def)
+    print("S_aa =")
+    sp.pprint(S_aa_def)
+    print("S_aθ =")
+    sp.pprint(S_aθ_def)
+    print("S_θθ =")
+    sp.pprint(S_θθ_def)
+    print("S_k =")
+    sp.pprint(S_k)
+    print("v_k =")
+    sp.pprint(v_k)
     print()
-    print("m_{k+1,a} =")
-    sp.pprint(mean_neat[0])
-    print("m_{k+1,θ} =")
-    sp.pprint(mean_neat[1])
+    print("m_{k+1} =")
+    sp.pprint(mean_neat)
     print()
 
     # ------------------------------------------------------------------
