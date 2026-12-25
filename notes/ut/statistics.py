@@ -26,6 +26,9 @@ from taylor_expansion import build_system
 def main():
     system = build_system()
 
+    θ = system["θ"]
+    Δt = system["Δt"]
+    K = system["K"]
     δa = system["δa"]
     δθ = system["δθ"]
     J = system["J"]
@@ -58,6 +61,39 @@ def main():
     E_Q = sp.Matrix([E_Q_a, E_Q_θ])
     mean_next = sp.expand(J * mvec + E_Q)
 
+    # Compact abbreviations for the mean update.
+    α_k, B_k = sp.symbols("α_k B_k", real=True)
+    μ_star, σ2_star = sp.symbols("μ_* σ_*²", real=True)
+    ωp, ωpp = sp.symbols("ω'(g) ω''(g)")
+
+    α_def = sp.diff(system["g"], θ)
+    B_def = sp.factor(-E_Q_a)
+    μ_star_def = m_a + α_def * m_θ
+    σ2_star_def = P_aa + 2 * α_def * P_aθ + α_def**2 * P_θθ
+
+    mean_neat = sp.Matrix(
+        [
+            m_a + α_k * m_θ - B_k,
+            Δt * ωp * m_a
+            + (1 + α_k * Δt * ωp) * m_θ
+            + Δt * ωpp / 2 * (μ_star**2 + σ2_star)
+            - Δt * ωp * B_k,
+        ]
+    )
+
+    neat_substitution = {
+        α_k: α_def,
+        B_k: B_def,
+        μ_star: μ_star_def,
+        σ2_star: σ2_star_def,
+    }
+    assert (
+        sp.simplify(
+            sp.expand(mean_neat.subs(neat_substitution) - mean_next)
+        )
+        == sp.zeros(2, 1)
+    )
+
     print("1. Mean of the propagated perturbation")
     print("---------------------------------------")
     print("E[Q_a] =")
@@ -65,10 +101,20 @@ def main():
     print("E[Q_θ] =")
     sp.pprint(E_Q_θ)
     print()
+    print("With the abbreviations")
+    print("α_k =")
+    sp.pprint(α_def)
+    print("B_k =")
+    sp.pprint(B_def)
+    print("μ_* =")
+    sp.pprint(μ_star_def)
+    print("σ_*² =")
+    sp.pprint(σ2_star_def)
+    print()
     print("m_{k+1,a} =")
-    sp.pprint(mean_next[0])
+    sp.pprint(mean_neat[0])
     print("m_{k+1,θ} =")
-    sp.pprint(mean_next[1])
+    sp.pprint(mean_neat[1])
     print()
 
     # ------------------------------------------------------------------
