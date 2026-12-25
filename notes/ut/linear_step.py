@@ -19,7 +19,7 @@ import sympy as sp
 Δt = 1.0
 K = 0.05
 a0, θ0 = 1.0, np.pi / 2
-r = 0.14
+r = 0.4
 
 # Symbolic map and its exact Jacobian.
 a, θ = sp.symbols("a θ")
@@ -37,11 +37,11 @@ def u(z):
 g = a + Δt_s * u(θ)
 F = sp.Matrix([g, θ + Δt_s * ω(g)])
 J_sym = F.jacobian([a, θ])
-subs = {a: sp.Integer(1), θ: sp.pi / 2, Δt_s: sp.nsimplify(Δt), K_s: sp.nsimplify(K)}
+subs = {a: sp.nsimplify(a0), θ: sp.pi / 2, Δt_s: sp.nsimplify(Δt), K_s: sp.nsimplify(K)}
 J_exact = sp.simplify(J_sym.subs(subs))
 J_num = sp.N(J_exact, 8)
 
-print("Linearization point: (a, θ) = (1, π/2)")
+print(f"Linearization point: (a, θ) = ({a0:g}, π/2)")
 print("J_k =")
 sp.pprint(J_num)
 print("det(J_k) =")
