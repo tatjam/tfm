@@ -422,13 +422,19 @@ ya que $cov(a_0, a_0) > 0$. Concluimos por tanto que asumir la distribución Gau
 
 == Construcción de un mapa simplético representativo
 
-Consideremos ahora, con el fin de construir un mapa simplético asimilable al problema de Kepler, un Hamiltoniano del tipo
+Consideremos ahora, con el fin de construir un mapa simplético asimilable al problema de Kepler, un Hamiltoniano separable del tipo
 
 $
-  H(a, θ) = H_0 (a) + K cos(θ),
+  H(a, θ) = H_0 (a) + V(θ),
 $
 
-siendo $K$ una constante y $H_0 '(a) = ω(a)$ cierta función.
+siendo $V(θ)$ un potencial suave y $H_0 '(a) = ω(a)$ cierta función. Definimos la función de patada
+
+$
+  u(θ) = -V'(θ),
+$
+
+de modo que el caso anterior $V(θ) = K cos(θ)$ corresponde a $u(θ) = K sin(θ)$, $u'(θ) = K cos(θ)$ y $u''(θ) = -K sin(θ)$.
 
 Si bien este sistema completo no tiene solución analítica para escribir en forma de "paso", consideremos la separación del Hamiltoniano en dos. Primero el primer término,
 
@@ -441,36 +447,36 @@ $
 Y luego el segundo
 
 $
-  H_θ (θ) & = K cos(θ), & \
+  H_θ (θ) & = V(θ), & \
   θ_θ '(t) & = pdv(H_θ, a) = 0 & quad => & θ_θ (t) = θ_0, \
-  a_θ '(t) & = -pdv(H_θ, θ) = K sin(θ(t)) & quad => & a_θ (t) = a_0 + t K sin(θ_0).\
+  a_θ '(t) & = -pdv(H_θ, θ) = -V'(θ(t)) = u(θ(t)) & quad => & a_θ (t) = a_0 + t u(θ_0).\
 $
 
 Escritos ambos en forma de mapa,
 
 $
   φ_a mat(a; θ) = mat(a; θ + dt ω(a)), \
-  φ_θ mat(a; θ) = mat(a + dt K sin(θ); θ),
+  φ_θ mat(a; θ) = mat(a + dt u(θ); θ),
 $
 
 luego la composición $φ = φ_a ∘ φ_θ$ queda
 
 $
-  φ mat(a_k; θ_k) = mat(a + dt K sin(θ); θ + dt med ω(a + dt K sin(θ))),
+  φ mat(a_k; θ_k) = mat(a + dt u(θ); θ + dt med ω(a + dt u(θ))),
 $
 
 Que escribimos en forma de mapa iterado como $x_(k+1) = F(x_k)$, en sus componentes
 
 $
-  a_(k+1) = idx(F, a) (a_k, θ_k) = a_k + dt med K sin(θ_k), \
+  a_(k+1) = idx(F, a) (a_k, θ_k) = a_k + dt med u(θ_k), \
   θ_(k+1) = idx(F, θ) (a_k, θ_k) = θ_k + dt med ω(a_(k+1)).
 $
 
 Este mapa, por construcción, es simplético (en 2D, es suficiente que conserve áreas), ya que su Jacobiano tiene por determinante la unidad,
 
 $
-  mat(delim: "|", 1, dt med K cos(θ_k); dt med ω'(a_(k+1)), 1 + dt^2 med K cos(θ_k) ω'(a_(k+1))) = \
-  = 1 + dt^2 med K cos(θ) ω'(a_(k+1)) -K dt^2 cos(θ_k) ω'(a_(k + 1)) = 1.
+  mat(delim: "|", 1, dt med u'(θ_k); dt med ω'(a_(k+1)), 1 + dt^2 med u'(θ_k) ω'(a_(k+1))) = \
+  = 1 + dt^2 med u'(θ_k) ω'(a_(k+1)) - dt^2 med u'(θ_k) ω'(a_(k + 1)) = 1.
 $
 
 == Perturbación alrededor de la trayectoria nominal
@@ -555,10 +561,10 @@ $
 El Jacobiano actúa linealmente y por ello se puede extraer de la media, pero es necesario expandir el término cuadrático (ver `taylor_expansion.py`), obteniendo
 
 $
-  idx(Q_k, a)(pert(x_k)) & = -(K dt)/2 pert(θ_k)^2 sin(θ_k) \
-  idx(Q_k, θ)(pert(x_k)) & = (K^2 dt^3 ω''(a_(k+1)) pert(θ_k)^2cos^2(θ_k)) / 2 \
-                         & + K dt^2 pert(a_k) pert(θ_k) ω''(a_(k+1)) cos(θ_k) \
-                         & - (K dt^2 pert(θ_k)^2 ω'(a_(k+1))sin(θ_k)) / 2 \
+  idx(Q_k, a)(pert(x_k)) & = (dt u''(θ_k))/2 pert(θ_k)^2 \
+  idx(Q_k, θ)(pert(x_k)) & = (dt^3 (u'(θ_k))^2 ω''(a_(k+1)) pert(θ_k)^2) / 2 \
+                         & + dt^2 u'(θ_k) pert(a_k) pert(θ_k) ω''(a_(k+1)) \
+                         & + (dt^2 u''(θ_k) ω'(a_(k+1)) pert(θ_k)^2) / 2 \
                          & + (dt pert(a_k)^2 ω''(a_(k+1))) / 2.
 $
 
@@ -573,13 +579,13 @@ $
 Simplificando (ver `statistics.py`), podemos escribir la media completa
 
 $
-  pert(μ_(k+1)) = J_k pert(μ_k) - (K dt)/2 sin(θ_k) idx(S_k, θ θ) mat(1; dt ω'(a_(k+1))) + (dt ω''(a_(k+1))) / 2 (v_k^TT S_k v_k) mat(0; 1) + O(expec(norm(pert(x_k))^3))
+  pert(μ_(k+1)) = J_k pert(μ_k) + (dt u''(θ_k))/2 idx(S_k, θ θ) mat(1; dt ω'(a_(k+1))) + (dt ω''(a_(k+1))) / 2 (v_k^TT S_k v_k) mat(0; 1) + O(expec(norm(pert(x_k))^3))
 $
 
 dónde
 
 $
-  v_k = mat(1; pdv(idx(F, a), θ)),\
+  v_k = mat(1; dt u'(θ_k)),\
   S_k = pert(P_k) + pert(μ_k) pert(μ_k)^TT.
 $
 
