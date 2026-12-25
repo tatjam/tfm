@@ -492,37 +492,30 @@ $
 Asumiendo que $pert(x_k)$ es una perturbación pequeña, podemos escribir la expansión de Taylor de $F$ alrededor de $x_k$. En componentes, sobreviven los términos
 
 $
-  pert(a_(k+1)) = nabla idx(F, a)^TT pert(x_k) + 1/2 (pert(x_k))^TT H_idx(F, a) pert(x_k) + O(norm(pert(x_k))^3), \
-  pert(θ_(k+1)) = nabla idx(F, θ)^TT pert(x_k) + 1/2 (pert(x_k))^TT H_idx(F, θ) pert(x_k) + O(norm(pert(x_k))^3),
+  pert(a_(k+1)) = nabla idx(F, a)^TT pert(x_k) + 1/2 pert(x_k)^TT H_idx(F, a) pert(x_k) + O(norm(pert(x_k))^3), \
+  pert(θ_(k+1)) = nabla idx(F, θ)^TT pert(x_k) + 1/2 pert(x_k)^TT H_idx(F, θ) pert(x_k) + O(norm(pert(x_k))^3),
 $
 
-siendo $nabla f$ el vector gradiente y $H_f$ la matriz Hessiana de $f: ℝ^2 -> ℝ$, todo evaluado en $(a_k, θ_k)$. Escribiendo todos los términos,
+siendo $nabla f$ el vector gradiente y $H_f$ la matriz Hessiana de $f: ℝ^2 -> ℝ$, todo evaluado en $(a_k, θ_k)$. Por claridad notacional, escribimos
 
 $
-  nabla idx(F, a) = mat(1; dt med K cos(θ_k)), quad
-  H_idx(F, a) = mat(0, 0; 0, -dt med K sin(θ_k)),
+  J_k = mat(
+    pdv(idx(F, a), a), pdv(idx(F, a), θ);
+    pdv(idx(F, θ), a), pdv(idx(F, θ), θ)
+  ),\
+  Q_k (pert(x_k)) = mat(
+    idx(Q_k, a)(pert(x_k));
+    idx(Q_k, θ)(pert(x_k))
+  ) = mat(
+    1/2 pert(x_k)^TT H_idx(F, a) pert(x_k);
+    1/2 pert(x_k)^TT H_idx(F, θ) pert(x_k);
+  )
 $
 
-$
-  nabla idx(F, θ) = mat(dt med ω'(a_(k+1)); 1 + dt^2 med K cos(θ_k) ω'(a_(k+1))),
-$
-
-#text(size: 0.8em)[
-  $
-    H_idx(F, θ) = mat(
-      dt med ω''(a_(k+1)), dt^2 med K cos(θ_k) ω''(a_(k+1));
-      dt^2 med K cos(θ_k) ω''(a_(k+1)), dt^3 med K^2 cos^2(θ_k) ω''(a_(k+1)) - dt^2 med K sin(θ_k) ω'(a_(k+1))
-    ).
-  $
-]
-
-Expandiendo los productos, obtenemos
+de nuevo con las derivadas y Hessiano evaluados en $(a_k, θ_k)$. Con esta notación, podemos escribir
 
 $
-  pert(a_(k+1)) & = pert(a_k) + dt med K cos(θ_k) pert(θ_k) - (dt med K) / 2 sin(θ_k) (pert(θ_k))^2 + O(norm(pert(x_k))^3), \
-  pert(θ_(k+1)) & = dt med ω'(a_(k+1)) pert(a_k) + (1 + dt^2 med K cos(θ_k) ω'(a_(k+1))) pert(θ_k) \
-  & quad + dt / 2 med ω''(a_(k+1)) (pert(a_k) + dt med K cos(θ_k) pert(θ_k))^2 \
-  & quad - (dt^2 med K) / 2 med ω'(a_(k+1)) sin(θ_k) (pert(θ_k))^2 + O(norm(pert(x_k))^3).
+  pert(x_(k+1)) = J_k pert(x_k) + Q_k (pert(x_k)) + O(norm(x_k)^3).
 $
 
 
@@ -530,16 +523,52 @@ $
 
 Asumamos que $pert(x_k)$ es una variable aleatoria, de cualquier distribución, con media
 $
-  pert(μ_k) = mat(idx(pert(μ_k), a); idx(pert(μ_k), θ)),
+  pert(μ_k) =
+  mat(
+    idx(pert(μ_k), a);
+    idx(pert(μ_k), θ)
+  ) = mat(
+    expec(pert(a_k));
+    expec(pert(θ_k))
+  ),
 $
 
 y matriz de covarianza
 
 $
-  pert(P_k) = mat(idx(pert(P_k), a a), idx(pert(P_k), a θ); idx(pert(P_k), a θ), idx(pert(P_k), θ θ)).
+  pert(P_k) =
+  mat(
+    idx(pert(P_k), a a), idx(pert(P_k), a θ);
+    idx(pert(P_k), a θ), idx(pert(P_k), θ θ)
+  ) = mat(
+    cov(pert(a_k), pert(a_k)), cov(pert(a_k), pert(θ_k));
+    cov(pert(a_k), pert(θ_k)), cov(pert(θ_k), pert(θ_k))
+  ).
 $
 
-Impondremos que, en el momento inicial, $pert(μ_0) = 0$.
+Tomando el valor esperado,
+
+$
+  expec(pert(x_(k+1))) = J_k expec(pert(x_k)) + expec(Q_k (pert(x_k))) + O(expec(norm(pert(x_k))^3)).
+$
+
+El Jacobiano actúa linealmente y por ello se puede extraer de la media, pero es necesario expandir el término cuadrático (ver `taylor_expansion.py`), obteniendo
+
+$
+  idx(Q_k, a)(pert(x_k)) & = -(K dt)/2 pert(θ_k)^2 sin(θ_k) \
+  idx(Q_k, θ)(pert(x_k)) & = (K^2 dt^3 ω''(a_(k+1)) pert(θ_k)^2cos^2(θ_k)) / 2 \
+                         & + K dt^2 pert(a_k) pert(θ_k) ω''(a_(k+1)) cos(θ_k) \
+                         & - (K dt^2 pert(θ_k)^2 ω'(a_(k+1))sin(θ_k)) / 2 \
+                         & + (dt pert(a_k)^2 ω''(a_(k+1))) / 2.
+$
+
+Apreciamos como la mayoría de los términos son constantes ante el valor esperado, pero necesitamos expandir
+
+$
+  expec(pert(θ_k)^2) = ,\
+  expec(pert(a_k) pert(θ_k)) = ,\
+  expec(pert(a_k)^2) =
+$
 
 = El método UT modificado (MUT)
 
