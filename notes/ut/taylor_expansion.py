@@ -2,16 +2,17 @@
 """Symbolic Taylor expansion of the kick-drift map in notes/ut.typ.
 
 Map:
-    a_{k+1} = F^a(a_k, θ_k) = a_k + Δt K sin(θ_k)
+    a_{k+1} = F^a(a_k, θ_k) = a_k + Δt u(θ_k)
     θ_{k+1} = F^θ(a_k, θ_k)
-                = θ_k + Δt ω(a_k + Δt K sin(θ_k))
+                = θ_k + Δt ω(a_k + Δt u(θ_k))
 
-The script expands both scalar components of F to second order around a
+Here u(θ) = -V'(θ) is the perturbation potential's kick function.  The
+script expands both scalar components of F to second order around a
 nominal point (a, θ) in the perturbation δ = (δa, δθ) =
 (pert(a_k), pert(θ_k)), and prints the gradients, the two 2x2 Hessian
-matrices, and the quadratic forms.  ω is kept as an unspecified smooth
-function; its derivatives are printed as ω'(g) and ω''(g), where
-g = a_{k+1}.
+matrices, and the quadratic forms.  ω and u are kept as unspecified
+smooth functions; their derivatives are printed as ω'(g), ω''(g),
+u'(θ), u''(θ), where g = a_{k+1}.
 
 `build_system()` is imported by `statistics.py` so the Taylor expansion is
 not duplicated there.
@@ -21,17 +22,52 @@ import sympy as sp
 
 
 def clean_derivatives(expr):
-    """Replace SymPy's Subs(Derivative(ω(...))) by ω'(g), ω''(g)."""
+    """Replace SymPy derivative objects by readable derivative symbols."""
     replacements = {}
     for sub in expr.atoms(sp.Subs):
-        count = getattr(sub.expr, "derivative_count", 0)
-        if count == 1:
-            repl = sp.Symbol("ω'(g)")
-        elif count == 2:
-            repl = sp.Symbol("ω''(g)")
+        der = sub.expr
+        count = getattr(der, "derivative_count", 0)
+        fname = der.expr.func.__name__
+        if fname == "ω":
+            if count == 1:
+                repl = sp.Symbol("ω'(g)")
+            elif count == 2:
+                repl = sp.Symbol("ω''(g)")
+            else:
+                repl = sp.Symbol(f"ω^({count})(g)")
+        elif fname == "u":
+            if count == 1:
+                repl = sp.Symbol("u'(θ)")
+            elif count == 2:
+                repl = sp.Symbol("u''(θ)")
+            else:
+                repl = sp.Symbol(f"u^({count})(θ)")
         else:
-            repl = sp.Symbol(f"ω^({count})(g)")
+            continue
         replacements[sub] = repl
+    expr = expr.xreplace(replacements)
+
+    replacements = {}
+    for der in expr.atoms(sp.Derivative):
+        count = getattr(der, "derivative_count", 0)
+        fname = der.expr.func.__name__
+        if fname == "u":
+            if count == 1:
+                repl = sp.Symbol("u'(θ)")
+            elif count == 2:
+                repl = sp.Symbol("u''(θ)")
+            else:
+                repl = sp.Symbol(f"u^({count})(θ)")
+        elif fname == "ω":
+            if count == 1:
+                repl = sp.Symbol("ω'(g)")
+            elif count == 2:
+                repl = sp.Symbol("ω''(g)")
+            else:
+                repl = sp.Symbol(f"ω^({count})(g)")
+        else:
+            continue
+        replacements[der] = repl
     return sp.simplify(expr.xreplace(replacements))
 
 
@@ -52,15 +88,16 @@ def taylor_terms(F_expr, variables, delta):
 
 def build_system():
     """Build the map, Jacobian and quadratic terms around the nominal point."""
-    a, θ, Δt, K = sp.symbols("a θ Δt K", real=True)
+    a, θ, Δt = sp.symbols("a θ Δt", real=True)
     δa, δθ = sp.symbols("δa δθ", real=True)
     ω = sp.Function("ω")
+    u = sp.Function("u")
 
     variables = (a, θ)
     delta = sp.Matrix([δa, δθ])
 
-    g = a + Δt * K * sp.sin(θ)
-    F_a = a + Δt * K * sp.sin(θ)
+    g = a + Δt * u(θ)
+    F_a = a + Δt * u(θ)
     F_θ = θ + Δt * ω(g)
 
     grad_a, H_a, linear_a, Q_a = taylor_terms(F_a, variables, delta)
@@ -72,10 +109,10 @@ def build_system():
         "a": a,
         "θ": θ,
         "Δt": Δt,
-        "K": K,
         "δa": δa,
         "δθ": δθ,
         "ω": ω,
+        "u": u,
         "g": g,
         "F_a": F_a,
         "F_θ": F_θ,

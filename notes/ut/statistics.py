@@ -28,7 +28,6 @@ def main():
 
     θ = system["θ"]
     Δt = system["Δt"]
-    K = system["K"]
     δa = system["δa"]
     δθ = system["δθ"]
     J = system["J"]
@@ -66,7 +65,8 @@ def main():
     S_aa, S_aθ, S_θθ = sp.symbols("S_aa S_aθ S_θθ", real=True)
     ωp, ωpp = sp.symbols("ω'(g) ω''(g)")
 
-    α_def = sp.diff(system["g"], θ)
+    α_def = system["J"][0, 1]
+    u_pp = sp.simplify(system["H_a"][1, 1] / Δt)
     S_aa_def = P_aa + m_a**2
     S_aθ_def = P_aθ + m_a * m_θ
     S_θθ_def = P_θθ + m_θ**2
@@ -77,11 +77,11 @@ def main():
 
     vSv = (v_k.T * S_k * v_k)[0]
     # m_{k+1} = J_k m_k
-    #           - Δt K sin(θ) / 2 S_θθ [1, Δt ω'(g)]^T
+    #           + Δt u''(θ) / 2 S_θθ [1, Δt ω'(g)]^T
     #           + Δt ω''(g) / 2 (v_k^T S_k v_k) [0, 1]^T
     mean_neat = (
         J_sym * mvec
-        - Δt * K * sp.sin(θ) / 2 * S_θθ * sp.Matrix([1, Δt * ωp])
+        + Δt * u_pp / 2 * S_θθ * sp.Matrix([1, Δt * ωp])
         + Δt * ωpp / 2 * vSv * sp.Matrix([0, 1])
     )
 
