@@ -32,14 +32,11 @@ def main():
     δa = system["δa"]
     δθ = system["δθ"]
     J = system["J"]
-    H_a = system["H_a"]
-    H_θ = system["H_θ"]
     Q_a = system["Q_a"]
     Q_θ = system["Q_θ"]
 
     m_a, m_θ = sp.symbols("m_a m_θ", real=True)
     P_aa, P_aθ, P_θθ = sp.symbols("P_aa P_aθ P_θθ", real=True)
-    Pmat = sp.Matrix([[P_aa, P_aθ], [P_aθ, P_θθ]])
 
     # ------------------------------------------------------------------
     # 1. Mean of the propagated perturbation
@@ -64,31 +61,39 @@ def main():
     E_Q = sp.Matrix([E_Q_a, E_Q_θ])
     mean_next = sp.expand(J * mvec + E_Q)
 
-    # Compact form using the raw second moment S_k = P_k + m_k m_k^T
-    # and Hessian contractions tr(H_i S_k).
+    # Compact form using the raw second moment S_k = P_k + m_k m_k^T.
     α_k = sp.Symbol("α_k", real=True)
+    S_aa, S_aθ, S_θθ = sp.symbols("S_aa S_aθ S_θθ", real=True)
     ωp, ωpp = sp.symbols("ω'(g) ω''(g)")
 
     α_def = sp.diff(system["g"], θ)
-    S_explicit = Pmat + mvec * mvec.T
-    S_k = sp.MatrixSymbol("S_k", 2, 2)
-    H_a_sym = sp.MatrixSymbol("H_a", 2, 2)
-    H_θ_sym = sp.MatrixSymbol("H_θ", 2, 2)
+    S_aa_def = P_aa + m_a**2
+    S_aθ_def = P_aθ + m_a * m_θ
+    S_θθ_def = P_θθ + m_θ**2
 
+    S_k = sp.Matrix([[S_aa, S_aθ], [S_aθ, S_θθ]])
+    v_k = sp.Matrix([1, α_k])
     J_sym = sp.Matrix([[1, α_k], [Δt * ωp, 1 + α_k * Δt * ωp]])
-    mean_neat = J_sym * mvec + sp.Rational(1, 2) * sp.Matrix(
-        [sp.trace(H_a_sym * S_k), sp.trace(H_θ_sym * S_k)]
+
+    vSv = (v_k.T * S_k * v_k)[0]
+    # m_{k+1} = J_k m_k
+    #           - Δt K sin(θ) / 2 S_θθ [1, Δt ω'(g)]^T
+    #           + Δt ω''(g) / 2 (v_k^T S_k v_k) [0, 1]^T
+    mean_neat = (
+        J_sym * mvec
+        - Δt * K * sp.sin(θ) / 2 * S_θθ * sp.Matrix([1, Δt * ωp])
+        + Δt * ωpp / 2 * vSv * sp.Matrix([0, 1])
     )
 
     neat_substitution = {
         α_k: α_def,
-        S_k: S_explicit,
-        H_a_sym: H_a,
-        H_θ_sym: H_θ,
+        S_aa: S_aa_def,
+        S_aθ: S_aθ_def,
+        S_θθ: S_θθ_def,
     }
     assert (
         sp.simplify(
-            sp.expand(mean_neat.subs(neat_substitution).doit() - mean_next)
+            sp.expand(mean_neat.subs(neat_substitution) - mean_next)
         )
         == sp.zeros(2, 1)
     )
@@ -103,8 +108,18 @@ def main():
     print("With the abbreviations")
     print("α_k =")
     sp.pprint(α_def)
-    print("S_k = P_k + m_k m_k^T =")
-    sp.pprint(S_explicit)
+    print("S_aa =")
+    sp.pprint(S_aa_def)
+    print("S_aθ =")
+    sp.pprint(S_aθ_def)
+    print("S_θθ =")
+    sp.pprint(S_θθ_def)
+    print("S_k =")
+    sp.pprint(S_k)
+    print("v_k =")
+    sp.pprint(v_k)
+    print("v_k^T S_k v_k =")
+    sp.pprint(vSv)
     print()
     print("m_{k+1} =")
     sp.pprint(mean_neat)
@@ -113,6 +128,12 @@ def main():
     # ------------------------------------------------------------------
     # 2. Covariance to linear order
     # ------------------------------------------------------------------
+    Pmat = sp.Matrix(
+        [
+            [P_aa, P_aθ],
+            [P_aθ, P_θθ],
+        ]
+    )
     cov_linear = sp.expand(J * Pmat * J.T)
 
     print("2. Covariance to linear order")
