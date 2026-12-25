@@ -410,12 +410,13 @@ ya que $cov(a_0, a_0) > 0$. Concluimos por tanto que asumir la distribución Gau
   $
 
   por lo que se cumple estrictamente la desigualdad de Cauchy-Schwarz. La comparación con un un T secuencial se muestra en la @fig:ut_degradation.
-]
 
-#figure(
-  image("ut/theta_theta_covariance.svg", width: 95%),
-  caption: [Subestimación de la covarianza $idx(P_k, θ θ)$ respecto a la forma cerrada exacta para el ejemplo numérico con $Δ t = 1$ (escala log-log). Se comparan la aproximación gaussiana de Stein, el UT secuencial ($κ = 1$, $n + κ = 3$) y el UT sin remuestreo (propagación directa de $0$ a $k$ con $κ = 1$). Todos subestiman; se aprecia como el UT sin remuestreo consigue los mejores resultados, y el UT secuencial prácticamente replica la aproximación Gaussiana de Stein.],
-) <fig:ut_degradation>
+  #figure(
+    image("ut/theta_theta_covariance.svg", width: 95%),
+    caption: [Subestimación de la covarianza $idx(P_k, θ θ)$ respecto a la forma cerrada exacta para el ejemplo numérico con $Δ t = 1$ (escala log-log). Se comparan la aproximación gaussiana de Stein, el UT secuencial ($κ = 1$, $n + κ = 3$) y el UT sin remuestreo (propagación directa de $0$ a $k$ con $κ = 1$). Todos subestiman; se aprecia como el UT sin remuestreo consigue los mejores resultados, y el UT secuencial prácticamente replica la aproximación Gaussiana de Stein.],
+  ) <fig:ut_degradation>
+
+]
 
 
 = El fallo del método UT por realimentación de la covarianza
@@ -550,6 +551,8 @@ $
   ).
 $
 
+=== Media
+
 Tomando el valor esperado,
 
 $
@@ -577,7 +580,8 @@ $
 Simplificando (ver `statistics.py`), podemos escribir la media completa
 
 $
-  pert(μ_(k+1)) = J_k pert(μ_k) + (dt u''(θ_k))/2 idx(S_k, θ θ) mat(1; dt ω'(a_(k+1))) + (dt ω''(a_(k+1))) / 2 (v_k^TT S_k v_k) mat(0; 1) + O(expec(norm(pert(x_k))^3))
+  pert(μ_(k+1)) &= J_k pert(μ_k) + (dt u''(θ_k))/2 idx(S_k, θ θ) mat(1; dt ω'(a_(k+1)))\
+  &+ (dt ω''(a_(k+1))) / 2 (v_k^TT S_k v_k) mat(0; 1) + O(expec(norm(pert(x_k))^3))
 $
 
 dónde
@@ -586,6 +590,32 @@ $
   v_k = mat(1; dt u'(θ_k)),\
   S_k = pert(P_k) + pert(μ_k) pert(μ_k)^TT.
 $
+
+#example[Visualización de la propagación de la media][
+  Con el fin de garantizar la intuición, podemos ofrecer una interpretación visual de cada término. Para ello, utilizaremos el mapa particular con
+
+  $
+    ω(x) = sqrt(1 / e^(3a)), \
+    u(x) = K sin(x),
+  $
+
+  tal que
+
+  $
+    idx(F, a)(a_k, θ_k) = a_k + K dt sin(θ_k),\
+    idx(F, θ)(a_k, θ_k) = θ_k + dt sqrt(1 / e^(3a)).
+  $
+
+  Podemos empezar con la visualización del término lineal $J_k μ_k$. Consideremos una familia de distribuciones normales tal que $norm(pert(μ_k)) = 0.1$ y $pert(P_k) = mat(0, 0; 0, 0)$. Podemos entonces dibujar el lugar de $μ_(k+1)$, usando Monte Carlo, y la aproximación truncada a primer orden (tan solo $μ_(k+1) = J_k μ_k$):
+
+  Ahora, para el punto marcado en la figura () consideremos los dos términos cuadráticos. El primero,
+
+  El
+
+]
+
+
+=== Covarianza
 
 = El método UT modificado (MUT)
 

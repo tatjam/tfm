@@ -109,6 +109,14 @@ print(
     f"max = {mc_error.max():.6f}, rms = {np.sqrt(np.mean(mc_error**2)):.6f}"
 )
 
+# Single starting-locus point with the largest separation between the two
+# ending loci, and its two corresponding points (no connecting line).
+selected = int(np.argmax(mc_error))
+print(
+    f"Selected point: α = {np.degrees(α[selected]):.1f}°, "
+    f"MC-first-order = {mc_error[selected]:.6f}"
+)
+
 fig, ax = plt.subplots(figsize=(7.0, 5.6))
 
 # Absolute phase-space coordinates (x-axis theta, y-axis a).
@@ -140,7 +148,7 @@ ax.quiver(
     alpha=0.8,
     angles="xy",
     scale_units="xy",
-    scale=2.5,
+    scale=10.0,
     width=0.004,
     pivot="mid",
     zorder=0,
@@ -166,16 +174,21 @@ ax.plot(
 )
 ax.plot(mc_θ, mc_a, color="C2", lw=2.0, label="$\mu_{k + 1}^*$", zorder=4)
 
-# Nominal points and their step displacement.
 ax.plot([θ0], [a0], "o", color="C0", ms=5, zorder=5)
 ax.plot([θ_next], [a_next], "o", color="C2", ms=5, zorder=5)
-ax.annotate(
-    "",
-    xy=(θ_next, a_next),
-    xytext=(θ0, a0),
-    arrowprops=dict(arrowstyle="->", color="0.35", lw=1.1, ls="--"),
-    zorder=3,
+
+# Corresponding selected point on the starting locus and on both ending loci.
+ax.plot(
+    [circle_θ[selected]],
+    [circle_a[selected]],
+    "o",
+    color="C3",
+    ms=6.5,
+    label="punto de estudio",
+    zorder=6,
 )
+ax.plot([first_θ[selected]], [first_a[selected]], "o", color="C3", ms=6.5, zorder=6)
+ax.plot([mc_θ[selected]], [mc_a[selected]], "o", color="C3", ms=6.5, zorder=6)
 
 ax.set_xlim(xmin, xmax)
 ax.set_ylim(ymin, ymax)
