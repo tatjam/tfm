@@ -2,15 +2,19 @@
 """Symbolic Taylor expansion of the kick-drift map in notes/ut.typ.
 
 Map:
-    a_{k+1} = F^a(a_k, θ_k) = a_k + dt K sin(θ_k)
+    a_{k+1} = F^a(a_k, θ_k) = a_k + Δt K sin(θ_k)
     θ_{k+1} = F^θ(a_k, θ_k)
-                = θ_k + dt ω(a_k + dt K sin(θ_k))
+                = θ_k + Δt ω(a_k + Δt K sin(θ_k))
 
 The script expands both scalar components of F to second order around a
-nominal point (a, θ) in the perturbation xi = (xi_a, xi_θ), and
-prints the gradients, the two 2x2 Hessian matrices, and the quadratic
-forms.  ω is kept as an unspecified smooth function; its derivatives
-are printed as ω'(g) and ω''(g), where g = a_{k+1}.
+nominal point (a, θ) in the perturbation δ = (δa, δθ) =
+(pert(a_k), pert(θ_k)), and prints the gradients, the two 2x2 Hessian
+matrices, and the quadratic forms.  ω is kept as an unspecified smooth
+function; its derivatives are printed as ω'(g) and ω''(g), where
+g = a_{k+1}.
+
+`build_system()` is imported by `statistics.py` so the Taylor expansion is
+not duplicated there.
 """
 
 import sympy as sp
@@ -31,74 +35,87 @@ def clean_derivatives(expr):
     return sp.simplify(expr.xreplace(replacements))
 
 
-def main():
-    a, θ, dt, K = sp.symbols("a θ dt K", real=True)
-    xi_a, xi_θ = sp.symbols("xi_a xi_θ", real=True)
+def taylor_terms(F_expr, variables, delta):
+    """Return gradient, Hessian, linear and quadratic terms of F_expr."""
+    grad = sp.Matrix([sp.diff(F_expr, v) for v in variables]).applyfunc(
+        clean_derivatives
+    )
+    H = sp.Matrix(
+        [[sp.diff(F_expr, v1, v2) for v2 in variables] for v1 in variables]
+    ).applyfunc(clean_derivatives)
+    linear = clean_derivatives((grad.T * delta)[0])
+    quadratic = clean_derivatives(
+        sp.Rational(1, 2) * (delta.T * H * delta)[0]
+    )
+    return grad, H, sp.expand(linear), sp.expand(quadratic)
+
+
+def build_system():
+    """Build the map, Jacobian and quadratic terms around the nominal point."""
+    a, θ, Δt, K = sp.symbols("a θ Δt K", real=True)
+    δa, δθ = sp.symbols("δa δθ", real=True)
     ω = sp.Function("ω")
 
-    g = a + dt * K * sp.sin(θ)
+    variables = (a, θ)
+    delta = sp.Matrix([δa, δθ])
 
-    F_a = a + dt * K * sp.sin(θ)
-    F_θ = θ + dt * ω(g)
+    g = a + Δt * K * sp.sin(θ)
+    F_a = a + Δt * K * sp.sin(θ)
+    F_θ = θ + Δt * ω(g)
 
-    xi = sp.Matrix([xi_a, xi_θ])
+    grad_a, H_a, linear_a, Q_a = taylor_terms(F_a, variables, delta)
+    grad_θ, H_θ, linear_θ, Q_θ = taylor_terms(F_θ, variables, delta)
 
-    print("g = a_{k+1} =", g)
-    print("F^a     =", F_a)
-    print("F^θ =", F_θ)
+    J = sp.Matrix.vstack(grad_a.T, grad_θ.T)
+
+    return {
+        "a": a,
+        "θ": θ,
+        "Δt": Δt,
+        "K": K,
+        "δa": δa,
+        "δθ": δθ,
+        "ω": ω,
+        "g": g,
+        "F_a": F_a,
+        "F_θ": F_θ,
+        "J": J,
+        "H_a": H_a,
+        "H_θ": H_θ,
+        "grad_a": grad_a,
+        "grad_θ": grad_θ,
+        "linear_a": linear_a,
+        "linear_θ": linear_θ,
+        "Q_a": Q_a,
+        "Q_θ": Q_θ,
+    }
+
+
+def main():
+    system = build_system()
+
+    print("g = a_{k+1} =", system["g"])
+    print("F^a         =", system["F_a"])
+    print("F^θ         =", system["F_θ"])
     print()
 
-    for name, F in [("F^a", F_a), ("F^θ", F_θ)]:
-        grad = sp.Matrix([sp.diff(F, a), sp.diff(F, θ)])
-        H = sp.Matrix(
-            [
-                [sp.diff(F, a, a), sp.diff(F, a, θ)],
-                [sp.diff(F, θ, a), sp.diff(F, θ, θ)],
-            ]
-        )
-        grad = grad.applyfunc(clean_derivatives)
-        H = H.applyfunc(clean_derivatives)
+    print("J_k =")
+    sp.pprint(system["J"])
+    print("det(J_k) =", sp.simplify(system["J"].det()))
+    print()
 
-        linear = clean_derivatives((grad.T * xi)[0])
-        quadratic = clean_derivatives((sp.Rational(1, 2) * (xi.T * H * xi)[0]))
-
+    for name, H, linear, quadratic in [
+        ("F^a", system["H_a"], system["linear_a"], system["Q_a"]),
+        ("F^θ", system["H_θ"], system["linear_θ"], system["Q_θ"]),
+    ]:
         print(f"=== {name} ===")
-        print("gradient:")
-        sp.pprint(grad)
         print("Hessian:")
         sp.pprint(H)
         print("linear term:")
-        sp.pprint(sp.expand(linear))
+        sp.pprint(linear)
         print("quadratic term:")
-        sp.pprint(sp.expand(quadratic))
+        sp.pprint(quadratic)
         print()
-
-    # Mean correction vector c = (c_a, c_θ) obtained by replacing
-    # xi_i xi_j with the covariance entries P_ij.
-    P_aa, P_a_θ, P_θ_θ = sp.symbols("P_aa P_a_θ P_θ_θ")
-    substitution = {
-        xi_a**2: P_aa,
-        xi_a * xi_θ: P_a_θ,
-        xi_θ * xi_a: P_a_θ,
-        xi_θ**2: P_θ_θ,
-    }
-
-    c_components = []
-    for F in (F_a, F_θ):
-        H = sp.Matrix(
-            [
-                [sp.diff(F, a, a), sp.diff(F, a, θ)],
-                [sp.diff(F, θ, a), sp.diff(F, θ, θ)],
-            ]
-        )
-        quadratic = sp.expand((sp.Rational(1, 2) * (xi.T * H * xi)[0]))
-        quadratic = sp.expand(quadratic.subs(substitution))
-        c_components.append(sp.expand(clean_derivatives(quadratic)))
-
-    print("=== Mean correction c = (c_a, c_θ) ===")
-    print("c_a     =", c_components[0])
-    print("c_θ =", c_components[1])
-    print()
 
 
 if __name__ == "__main__":
