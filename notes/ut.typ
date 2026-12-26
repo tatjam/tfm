@@ -587,7 +587,7 @@ $
 dónde
 
 $
-  v_k = mat(1; dt u'(θ_k)),\
+  v_k = nabla idx(F, a) = mat(pdv(idx(F, a), a); pdv(idx(F, a), θ)) = mat(1; dt u'(θ_k)),\
   S_k = pert(P_k) + pert(μ_k) pert(μ_k)^TT.
 $
 
@@ -606,11 +606,35 @@ $
     idx(F, θ)(a_k, θ_k) = θ_k + dt sqrt(1 / e^(3a)).
   $
 
-  Podemos empezar con la visualización del término lineal $J_k μ_k$. Consideremos una familia de distribuciones normales tal que $norm(pert(μ_k)) = 0.1$ y $pert(P_k) = mat(0, 0; 0, 0)$. Podemos entonces dibujar el lugar de $μ_(k+1)$, usando Monte Carlo, y la aproximación truncada a primer orden (tan solo $μ_(k+1) = J_k μ_k$):
+  Podemos empezar con la visualización del término lineal $J_k μ_k$. Consideremos una familia de distribuciones normales tal que $norm(pert(μ_k)) = 0.1$ y $pert(P_k) = mat(0.1, 0; 0, 0.1)$. La trayectoria nominal está en $x_k = mat(0.0, 2.8)^TT$. Podemos entonces dibujar el lugar de $μ_(k+1)$, usando Monte Carlo, y la aproximación truncada a primer orden (tan solo $μ_(k+1) = J_k μ_k$):
 
-  Ahora, para el punto marcado en la figura () consideremos los dos términos cuadráticos. El primero,
+  #figure(
+    image("ut/linear_step.svg", width: 95%),
+    caption: [Propagación de la media exacta y su aproximación de primer orden. Se observa como las medias se desplazan respecto a la trayectoria nominal, algo que la aproximación lineal no puede capturar.],
+  ) <fig:linear_step>
 
-  El
+  Ahora, para la distribución cuya media se marca en la figura consideremos los términos cuadráticos. Podemos entender la matriz $S_k$ como un tensor que indica, para cierta dirección, cual es la distancia media al cuadrado en esa dirección (hasta orden 1).
+
+  Por su parte, El covector $v_k$ apunta en la dirección de máximo crecimiento de $idx(F, a)$. Por lo tanto, $v_k^TT S_k v_k$ aproxima el error cuadrático medio cometido en $idx(F, a)$ respecto a la trayectoria nominal. Algebraícamente,
+
+  $
+    expec(δ idx(F, a)^2) ≈ expec((v_k^TT pert(x_k))^2) = expec((v_k^TT pert(x_k))(v_k^TT pert(x_k))^TT) = \
+    expec(v_k^TT pert(x_k) pert(x_k)^TT v_k) = v_k^TT expec(pert(x_k) pert(x_k)^TT) v_k = v_k^TT S_k v_k
+  $
+
+  #figure(
+    image("ut/ellipsoid_projection.svg", width: 95%),
+    caption: [Error cuadrático medio cometido en $idx(F, a)$ como la proyección del elipsoide de $S_k$ en la dirección perpendicular a $v_k$, que a su vez es el vector perpendicular a las líneas de nivel de $idx(F, a)$.],
+  ) <fig:linear_step>
+
+
+  Por lo tanto, podemos entender el término
+
+  $
+    (dt ω''(a_(k+1))) / 2 (v_k^TT S_k v_k) mat(0; 1) quad (a_(k+1) = idx(F, a)(a_k, θ_k))
+  $
+
+  como el "bias" en $theta$
 
 ]
 

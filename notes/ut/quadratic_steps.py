@@ -3,9 +3,7 @@
 
 Uses the selected distribution from linear_step.py (index 79, alpha ~ 158 deg).
 
-Outputs:
-    ellipsoid_projection.svg  -- first figure: S_k projected by v_k
-    curvature_bias.svg        -- second figure: curvature of omega -> mean bias
+Outputs: ellipsoid_projection.svg  -- first figure: S_k projected by v_k curvature_bias.svg        -- second figure: curvature of omega -> mean bias
     theta_bias.svg            -- third figure: pure theta component at k+1
 """
 
@@ -145,14 +143,13 @@ ax.annotate(
     zorder=6,
 )
 ax.text(
-    nominal[0] + arrow_len * normal[0] - 0.10,
-    nominal[1] + arrow_len * normal[1] + 0.035,
+    nominal[0] + arrow_len * normal[0] + 0.05,
+    nominal[1] + arrow_len * normal[1] - 0.04,
     r"$v_k$",
     color="C1",
     fontsize=12,
     ha="center",
     zorder=7,
-    bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.85),
 )
 
 # Right-angle marker between v_k and the F^a level tangent.
@@ -173,7 +170,7 @@ ax.plot(selected_mean[0], selected_mean[1], "*", color="C3", ms=14, zorder=6)
 ax.annotate(
     r"$x_k$",
     xy=(nominal[0], nominal[1]),
-    xytext=(-13, 10),
+    xytext=(-18, 5),
     textcoords="offset points",
     color="C0",
     fontsize=10,
@@ -181,7 +178,7 @@ ax.annotate(
 ax.annotate(
     r"$x_k+\mu_k^*$",
     xy=(selected_mean[0], selected_mean[1]),
-    xytext=(12, 9),
+    xytext=(7, 7),
     textcoords="offset points",
     color="C3",
     fontsize=10,
@@ -192,9 +189,6 @@ ax.set_ylim(*ylim)
 ax.set_aspect("equal")
 ax.set_xlabel(r"$\theta$")
 ax.set_ylabel(r"$a$")
-ax.set_title(
-    r"Paso 1: proyección del elipsoide $S_k$ por el covector $v_k$", fontsize=11
-)
 ax.legend(
     loc="upper right",
     fontsize=7.6,
