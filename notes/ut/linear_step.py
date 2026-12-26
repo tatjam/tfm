@@ -18,6 +18,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import sympy as sp
 
+from plot_common import draw_flow
+
 # Linearization / nominal parameters.
 Δt = 1.0
 K = 0.5
@@ -30,8 +32,8 @@ mean_radius = 0.1
 # Replace this placeholder by the covariance you want to study.
 P_k = np.array(
     [
-        [0.1, 0.0],
-        [0.0, 0.1],
+        [0.1, 0.05],
+        [0.05, 0.1],
     ]
 )
 
@@ -135,24 +137,7 @@ xmin, xmax = all_θ.min() - pad_θ, all_θ.max() + pad_θ
 ymin, ymax = all_a.min() - pad_a, all_a.max() + pad_a
 
 # Muted background: flow (dθ, da) = (ω(a), u(θ)).
-TG, AG = np.meshgrid(
-    np.linspace(xmin, xmax, 14),
-    np.linspace(ymin, ymax, 10),
-)
-ax.quiver(
-    TG,
-    AG,
-    np.exp(-1.5 * AG),
-    K * np.sin(TG),
-    color="0.8",
-    alpha=0.8,
-    angles="xy",
-    scale_units="xy",
-    scale=10.0,
-    width=0.004,
-    pivot="mid",
-    zorder=0,
-)
+draw_flow(ax, (xmin, xmax), (ymin, ymax), K=K)
 
 ax.fill(circle_θ, circle_a, color="C0", alpha=0.10, zorder=1)
 ax.plot(
@@ -172,7 +157,7 @@ ax.plot(
     label=r"$J_k\,\mu_k^*$",
     zorder=3,
 )
-ax.plot(mc_θ, mc_a, color="C2", lw=2.0, label="$\mu_{k + 1}^*$", zorder=4)
+ax.plot(mc_θ, mc_a, color="C2", lw=2.0, label="$\mu_{k + 1}^*$ (MC)", zorder=4)
 
 ax.plot([θ0], [a0], "o", color="C0", ms=5, zorder=5)
 ax.plot([θ_next], [a_next], "o", color="C2", ms=5, zorder=5)
@@ -197,4 +182,6 @@ ax.set_ylabel(r"$a$")
 ax.set_aspect("equal")
 ax.legend(loc="best", fontsize=8, frameon=False)
 fig.tight_layout()
-fig.savefig(Path(__file__).with_name("linear_step.svg"))
+fig.savefig(
+    Path(__file__).with_name("linear_step.svg"), bbox_inches="tight", pad_inches=0.05
+)

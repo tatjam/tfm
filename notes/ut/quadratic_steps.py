@@ -14,6 +14,8 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
+from plot_common import draw_flow
+
 # Parameters shared with linear_step.py.
 Δt = 1.0
 K = 0.5
@@ -63,6 +65,10 @@ def save(fig, name):
 # Step 1: ellipsoid S_k projected by v_k.
 # ---------------------------------------------------------------------------
 fig, ax = plt.subplots(figsize=(7.4, 5.5))
+
+xlim = (θ0 - 0.68, θ0 + 0.68)
+ylim = (-0.58, 0.42)
+draw_flow(ax, xlim, ylim, K=K)
 
 nominal = np.array([θ0, a0])
 selected_mean = nominal + m_plot
@@ -171,8 +177,8 @@ ax.text(
     zorder=10,
 )
 
-ax.set_xlim(θ0 - 0.68, θ0 + 0.68)
-ax.set_ylim(-0.58, 0.42)
+ax.set_xlim(*xlim)
+ax.set_ylim(*ylim)
 ax.set_aspect("equal")
 ax.set_xlabel(r"$\theta$")
 ax.set_ylabel(r"$a$")
