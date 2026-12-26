@@ -591,26 +591,38 @@ $
   S_k = pert(P_k) + pert(μ_k) pert(μ_k)^TT.
 $
 
+// Parámetros compartidos con los scripts de `notes/ut/` (ver `ut/params.json`).
+#let model = json("ut/params.json")
+#let K = model.at("K")
+#let mean_radius = model.at("mean_radius")
+#let nom_a = model.at("a0")
+#let nom_theta = model.at("theta0")
+#let pk = model.at("P_k")
+#let pk00 = pk.at(0).at(0)
+#let pk01 = pk.at(0).at(1)
+#let pk10 = pk.at(1).at(0)
+#let pk11 = pk.at(1).at(1)
+
 #example[Visualización de la propagación de la media][
   Con el fin de garantizar la intuición, podemos ofrecer una interpretación visual de cada término. Para ello, utilizaremos el mapa particular con
 
   $
     ω(x) = sqrt(1 / e^(3a)), \
-    u(x) = K sin(x),
+    u(x) = #K sin(x),
   $
 
   tal que
 
   $
-    idx(F, a)(a_k, θ_k) = a_k + K dt sin(θ_k),\
+    idx(F, a)(a_k, θ_k) = a_k + #K dt sin(θ_k),\
     idx(F, θ)(a_k, θ_k) = θ_k + dt sqrt(1 / e^(3a)).
   $
 
-  Podemos empezar con la visualización del término lineal $J_k μ_k$. Consideremos una familia de distribuciones normales tal que $norm(pert(μ_k)) = 0.1$ y $pert(P_k) = mat(0.1, 0; 0, 0.1)$. La trayectoria nominal está en $x_k = mat(0.0, 2.8)^TT$. Podemos entonces dibujar el lugar de $μ_(k+1)$, usando Monte Carlo, y la aproximación truncada a primer orden (tan solo $μ_(k+1) = J_k μ_k$):
+  Podemos empezar con la visualización del término lineal $J_k μ_k$. Consideremos una familia de distribuciones normales tal que $norm(pert(μ_k)) = #mean_radius$ y $pert(P_k) = mat(#pk00, #pk01; #pk10, #pk11)$. La trayectoria nominal está en $x_k = mat(#nom_a, #nom_theta)^TT$. Podemos entonces dibujar el lugar de $μ_(k+1)$, usando Monte Carlo, y la aproximación truncada a primer orden (tan solo $μ_(k+1) = J_k μ_k$):
 
   #figure(
     image("ut/linear_step.svg", width: 95%),
-    caption: [Propagación de la media exacta y su aproximación de primer orden. Se observa como las medias se desplazan respecto a la trayectoria nominal, algo que la aproximación lineal no puede capturar.],
+    caption: [Propagación de la media exacta y su aproximación de primer orden. Se observa como las medias tienen cierto "bias" respecto a la trayectoria nominal, algo que la aproximación lineal no puede capturar.],
   ) <fig:linear_step>
 
   Ahora, para la distribución cuya media se marca en la figura consideremos los términos cuadráticos. Podemos entender la matriz $S_k$ como un tensor que indica, para cierta dirección, cual es la distancia media al cuadrado en esa dirección (hasta orden 1).
@@ -634,7 +646,7 @@ $
     (dt ω''(a_(k+1))) / 2 (v_k^TT S_k v_k) mat(0; 1) quad (a_(k+1) = idx(F, a)(a_k, θ_k))
   $
 
-  como el "bias" en $theta$
+  como el "bias" en la dirección $theta$
 
 ]
 
