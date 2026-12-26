@@ -71,9 +71,9 @@ ell_P = ellipse_points(selected_mean, P_plot)
 ell_S = ellipse_points(nominal, S_plot)
 ax.fill(ell_P[0], ell_P[1], color="C3", alpha=0.12, zorder=1)
 ax.plot(ell_P[0], ell_P[1], color="C3", lw=1.8, zorder=3,
-        label=r"$P_k$ (centered at $x_k^*+m_k$)")
+        label=r"$P_k^*$ (centrada en $x_k+\mu_k^*$)")
 ax.plot(ell_S[0], ell_S[1], color="C0", lw=1.8, ls="--", zorder=2,
-        label=r"$S_k=P_k+m_k m_k^T$ (about $x_k^*$)")
+        label=r"$S_k=P_k^*+\mu_k^*(\mu_k^*)^T$ (about $x_k$)")
 
 # Lines of constant linearized kicked action g = g0 + v_k^T delta x.
 xmin, xmax = θ0 - 0.68, θ0 + 0.68
@@ -119,7 +119,7 @@ ax.text(
 ax.plot(nominal[0], nominal[1], "o", color="C0", ms=6, zorder=5)
 ax.plot(selected_mean[0], selected_mean[1], "*", color="C3", ms=13, zorder=6)
 ax.annotate(
-    r"$x_k^*$",
+    r"$x_k$",
     xy=(nominal[0], nominal[1]),
     xytext=(-14, 10),
     textcoords="offset points",
@@ -127,7 +127,7 @@ ax.annotate(
     fontsize=10,
 )
 ax.annotate(
-    r"$x_k^*+m_k$",
+    r"$x_k+\mu_k^*$",
     xy=(selected_mean[0], selected_mean[1]),
     xytext=(12, 10),
     textcoords="offset points",

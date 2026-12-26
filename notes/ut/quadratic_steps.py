@@ -71,10 +71,23 @@ ell_P = ellipse_points(selected_mean, P_plot)
 ell_S = ellipse_points(nominal, S_plot)
 
 ax.fill(ell_P[0], ell_P[1], color="C3", alpha=0.10, zorder=1)
-ax.plot(ell_P[0], ell_P[1], color="C3", lw=1.8, zorder=3,
-        label=r"$\mathrm{pert}(P_k)$ (centrada en $x_k+\mathrm{pert}(\mu_k)$)")
-ax.plot(ell_S[0], ell_S[1], color="C0", lw=2.0, ls="--", zorder=2,
-        label=r"$S_k=\mathrm{pert}(P_k)+\mathrm{pert}(\mu_k)\mathrm{pert}(\mu_k)^T$")
+ax.plot(
+    ell_P[0],
+    ell_P[1],
+    color="C3",
+    lw=1.8,
+    zorder=3,
+    label=r"$P_k^*$ (centrada en $x_k+\mu_k^*$)",
+)
+ax.plot(
+    ell_S[0],
+    ell_S[1],
+    color="C0",
+    lw=2.0,
+    ls="--",
+    zorder=2,
+    label=r"$S_k=P_k^*+\mu_k^*(\mu_k^*)^T$",
+)
 
 slope = -v_plot[0]
 xx = np.linspace(θ0 - 0.68, θ0 + 0.68, 2)
@@ -90,8 +103,14 @@ for sign in (+1, -1):
         ls="--",
         zorder=2,
     )
-ax.plot([], [], color="C2", lw=1.7, ls="--",
-        label=r"$v_k^T\mathrm{pert}(x_k)=\pm\sqrt{v_k^TS_kv_k}$")
+ax.plot(
+    [],
+    [],
+    color="C2",
+    lw=1.7,
+    ls="--",
+    label=r"$v_k^T x_k^*=\pm\sqrt{v_k^TS_kv_k}$",
+)
 
 # Covector direction, normal to the constant-F^a lines (in the plot metric).
 normal = v_plot / np.linalg.norm(v_plot)
@@ -125,7 +144,7 @@ ax.annotate(
     fontsize=10,
 )
 ax.annotate(
-    r"$x_k+\mathrm{pert}(\mu_k)$",
+    r"$x_k+\mu_k^*$",
     xy=(selected_mean[0], selected_mean[1]),
     xytext=(12, 9),
     textcoords="offset points",
@@ -141,7 +160,7 @@ ax.text(
             rf"$v_k=(1,\;\Delta t\,u'(\theta_k))=({v_state[0]:.3f},\;{v_state[1]:.3f})$",
             rf"$v_k^T S_k v_k={sigma2:.5f}$",
             rf"$\sqrt{{v_k^T S_k v_k}}={sigma:.4f}$",
-            rf"$v_k^T\,\mathrm{{pert}}(\mu_k)={float(v_state @ m_state):.5f}$",
+            rf"$v_k^T\,\mu_k^*={float(v_state @ m_state):.5f}$",
         ]
     ),
     transform=ax.transAxes,
@@ -157,7 +176,9 @@ ax.set_ylim(-0.58, 0.42)
 ax.set_aspect("equal")
 ax.set_xlabel(r"$\theta$")
 ax.set_ylabel(r"$a$")
-ax.set_title(r"Paso 1: proyección del elipsoide $S_k$ por el covector $v_k$", fontsize=11)
+ax.set_title(
+    r"Paso 1: proyección del elipsoide $S_k$ por el covector $v_k$", fontsize=11
+)
 ax.legend(loc="upper right", fontsize=7.6, frameon=False)
 save(fig, "ellipsoid_projection.svg")
 
@@ -169,10 +190,22 @@ dg = np.linspace(-0.58, 0.58, 400)
 rθ = 0.5 * Δt * ωpp * dg**2
 
 ax.axvspan(-sigma, sigma, color="C0", alpha=0.12, zorder=0)
-ax.plot(dg, rθ, color="C1", lw=2.3, zorder=3,
-        label=r"$\frac{\Delta t}{2}\omega''(a_{k+1})\,(\delta g)^2$")
-ax.axhline(Δθ_curv, color="C2", lw=1.5, ls="--", zorder=2,
-           label=r"$\frac{\Delta t}{2}\omega''(a_{k+1})\,v_k^TS_kv_k$")
+ax.plot(
+    dg,
+    rθ,
+    color="C1",
+    lw=2.3,
+    zorder=3,
+    label=r"$\frac{\Delta t}{2}\omega''(a_{k+1})\,(\delta g)^2$",
+)
+ax.axhline(
+    Δθ_curv,
+    color="C2",
+    lw=1.5,
+    ls="--",
+    zorder=2,
+    label=r"$\frac{\Delta t}{2}\omega''(a_{k+1})\,v_k^TS_kv_k$",
+)
 ax.annotate(
     "",
     xy=(0.0, Δθ_curv),
@@ -209,9 +242,11 @@ ax.text(
 
 ax.set_xlim(dg[0], dg[-1])
 ax.set_ylim(0.0, 0.36)
-ax.set_xlabel(r"$\delta g=v_k^T\mathrm{pert}(x_k)$")
+ax.set_xlabel(r"$\delta g=v_k^T x_k^*$")
 ax.set_ylabel(r"corrección en $\theta$")
-ax.set_title(r"Paso 2: la curvatura de $\omega$ sesga la media de $\theta$", fontsize=11)
+ax.set_title(
+    r"Paso 2: la curvatura de $\omega$ sesga la media de $\theta$", fontsize=11
+)
 ax.grid(True, color="0.92", lw=0.7)
 ax.legend(loc="upper center", fontsize=8, frameon=False)
 save(fig, "curvature_bias.svg")
@@ -228,18 +263,25 @@ ax.set_yticks([0, 1])
 ax.set_yticklabels(labels, fontsize=11)
 ax.set_xlim(-0.005, 0.115)
 ax.set_ylim(-0.55, 1.75)
-ax.set_xlabel(r"componente de $\mathrm{pert}(\mu_{k+1})$")
+ax.set_xlabel(r"componente de $\mu_{k+1}^*$")
 ax.set_title(r"Paso 3: sesgo puramente en $\theta$", fontsize=11)
 ax.grid(True, axis="x", color="0.92", lw=0.7, zorder=0)
-ax.text(Δθ_curv + 0.004, 1, rf"${Δθ_curv:.4f}$", va="center", ha="left",
-        fontsize=10, color="C3")
+ax.text(
+    Δθ_curv + 0.004,
+    1,
+    rf"${Δθ_curv:.4f}$",
+    va="center",
+    ha="left",
+    fontsize=10,
+    color="C3",
+)
 ax.text(0.004, 0, r"$0$", va="center", ha="left", fontsize=10, color="0.4")
 ax.text(
     0.98,
     0.94,
     "\n".join(
         [
-            r"$\mathrm{pert}(\mu_{k+1})_{\rm curv}=$",
+            r"$\mu_{k+1,\mathrm{curv}}^*=$",
             r"$\dfrac{\Delta t\,\omega''(a_{k+1})}{2}\,(v_k^TS_kv_k)\,[0,1]^T$",
         ]
     ),

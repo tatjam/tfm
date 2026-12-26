@@ -109,7 +109,7 @@ ax1.text(
     0.04,
     "\n".join(
         [
-            r"projection of $\mathrm{pert}(x_k)$ onto $g$:",
+            r"projection of $x_k^*$ onto $g$:",
             rf"$v_k^T S_k v_k={sigma2:.5f}$",
             rf"$\sigma_g=\sqrt{{v_k^T S_k v_k}}={sigma:.4f}$",
         ]
@@ -209,7 +209,7 @@ ax3.text(
 ax3.text(
     0.98,
     0.96,
-    r"$\mathrm{pert}(\mu_{k+1})_{\rm curv}$" + "\n" +
+    r"$\mu_{k+1,\mathrm{curv}}^*$" + "\n" +
     r"$=\dfrac{\Delta t\,\omega''(a_{k+1})}{2}\,(v_k^T S_k v_k)\,[0,1]^T$",
     transform=ax3.transAxes,
     fontsize=8,
