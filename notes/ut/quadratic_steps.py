@@ -14,7 +14,6 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-from plot_common import draw_flow
 
 # Parameters shared with linear_step.py.
 Δt = 1.0
@@ -68,23 +67,12 @@ fig, ax = plt.subplots(figsize=(7.4, 5.7))
 
 xlim = (θ0 - 0.68, θ0 + 0.68)
 ylim = (-0.62, 0.55)
-draw_flow(ax, xlim, ylim, K=K)
 
 nominal = np.array([θ0, a0])
 selected_mean = nominal + m_plot
 
-ell_P = ellipse_points(selected_mean, P_plot)
 ell_S = ellipse_points(nominal, S_plot)
 
-ax.fill(ell_P[0], ell_P[1], color="C3", alpha=0.10, zorder=1)
-ax.plot(
-    ell_P[0],
-    ell_P[1],
-    color="C3",
-    lw=1.8,
-    zorder=3,
-    label=r"$P_k^*$ (centrada en $x_k+\mu_k^*$)",
-)
 ax.plot(
     ell_S[0],
     ell_S[1],
@@ -100,16 +88,17 @@ xx = np.linspace(xlim[0], xlim[1], 2)
 θ_grid = np.linspace(xlim[0], xlim[1], 400)
 
 # Exact level curves of F^a = a + Δt K sin(θ): a = F^a - Δt K sin(θ).
-for i, offset in enumerate((-0.2, 0.0, 0.2)):
+level_offsets = np.linspace(-0.4, 0.4, 9)
+for i, offset in enumerate(level_offsets):
     level_curve = g0 + offset - Δt * K * np.sin(θ_grid)
     ax.plot(
         θ_grid,
         level_curve,
         color="C2",
-        lw=1.2,
-        alpha=0.8,
+        lw=1.0,
+        alpha=0.75,
         zorder=1.5,
-        label=r"niveles de $F^a$" if i == 1 else None,
+        label=r"niveles de $F^a$" if i == len(level_offsets) // 2 else None,
     )
 
 # Linearized level lines of v_k^T x_k^*: center and +/- projected width.
@@ -132,26 +121,10 @@ ax.plot(
     label=r"$v_k^T x_k^*=\pm\sqrt{v_k^TS_kv_k}$",
 )
 
-# Tangent to the exact F^a level curve at x_k, and normal v_k.
+# Normal v_k to the exact F^a level curve at x_k.
 normal = v_plot / np.linalg.norm(v_plot)
 tangent_plot = np.array([1.0, slope])
 tangent_unit = tangent_plot / np.linalg.norm(tangent_plot)
-tangent_len = 0.25
-ax.annotate(
-    "",
-    xy=nominal + tangent_len * tangent_unit,
-    xytext=nominal,
-    arrowprops=dict(arrowstyle="-|>", color="C2", lw=2.0),
-    zorder=6,
-)
-ax.text(
-    *(nominal + tangent_len * tangent_unit + np.array([-0.035, 0.025])),
-    r"$t_k$",
-    color="C2",
-    fontsize=11,
-    zorder=7,
-    bbox=dict(boxstyle="round,pad=0.1", fc="white", ec="none", alpha=0.85),
-)
 
 arrow_len = 0.24
 ax.annotate(
@@ -204,26 +177,6 @@ ax.annotate(
     fontsize=10,
 )
 
-ax.text(
-    0.02,
-    0.03,
-    "\n".join(
-        [
-            rf"$v_k=(1,\;\Delta t\,u'(\theta_k))=({v_state[0]:.3f},\;{v_state[1]:.3f})$",
-            rf"$v_k^T S_k v_k={sigma2:.5f}$",
-            rf"$\sqrt{{v_k^T S_k v_k}}={sigma:.4f}$",
-            rf"$v_k^T\,\mu_k^*={float(v_state @ m_state):.5f}$",
-            rf"$v_k^T t_k={float(v_state @ np.array([-Δt * K * np.cos(θ0), 1.0])):.1e}$",
-        ]
-    ),
-    transform=ax.transAxes,
-    fontsize=8,
-    va="bottom",
-    ha="left",
-    bbox=dict(boxstyle="round,pad=0.35", fc="white", ec="0.8", alpha=0.92),
-    zorder=10,
-)
-
 ax.set_xlim(*xlim)
 ax.set_ylim(*ylim)
 ax.set_aspect("equal")
@@ -232,7 +185,14 @@ ax.set_ylabel(r"$a$")
 ax.set_title(
     r"Paso 1: proyección del elipsoide $S_k$ por el covector $v_k$", fontsize=11
 )
-ax.legend(loc="upper right", fontsize=7.6, frameon=False)
+ax.legend(
+    loc="upper right",
+    fontsize=7.6,
+    frameon=True,
+    facecolor="white",
+    edgecolor="0.8",
+    framealpha=0.95,
+)
 save(fig, "ellipsoid_projection.svg")
 
 # ---------------------------------------------------------------------------
