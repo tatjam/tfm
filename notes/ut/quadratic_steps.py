@@ -64,10 +64,10 @@ def save(fig, name):
 # ---------------------------------------------------------------------------
 # Step 1: ellipsoid S_k projected by v_k.
 # ---------------------------------------------------------------------------
-fig, ax = plt.subplots(figsize=(7.4, 5.5))
+fig, ax = plt.subplots(figsize=(7.4, 5.7))
 
 xlim = (θ0 - 0.68, θ0 + 0.68)
-ylim = (-0.58, 0.42)
+ylim = (-0.62, 0.55)
 draw_flow(ax, xlim, ylim, K=K)
 
 nominal = np.array([θ0, a0])
@@ -96,30 +96,63 @@ ax.plot(
 )
 
 slope = -v_plot[0]
-xx = np.linspace(θ0 - 0.68, θ0 + 0.68, 2)
+xx = np.linspace(xlim[0], xlim[1], 2)
+θ_grid = np.linspace(xlim[0], xlim[1], 400)
 
-# Level lines of v_k^T pert(x_k): center and +/- projected width.
+# Exact level curves of F^a = a + Δt K sin(θ): a = F^a - Δt K sin(θ).
+for i, offset in enumerate((-0.2, 0.0, 0.2)):
+    level_curve = g0 + offset - Δt * K * np.sin(θ_grid)
+    ax.plot(
+        θ_grid,
+        level_curve,
+        color="C2",
+        lw=1.2,
+        alpha=0.8,
+        zorder=1.5,
+        label=r"niveles de $F^a$" if i == 1 else None,
+    )
+
+# Linearized level lines of v_k^T x_k^*: center and +/- projected width.
 ax.plot(xx, a0 + slope * (xx - θ0), color="0.65", lw=1.1, zorder=1)
 for sign in (+1, -1):
     ax.plot(
         xx,
         a0 + slope * (xx - θ0) + sign * sigma,
-        color="C2",
-        lw=1.7,
+        color="0.45",
+        lw=1.2,
         ls="--",
         zorder=2,
     )
 ax.plot(
     [],
     [],
-    color="C2",
-    lw=1.7,
+    color="0.45",
+    lw=1.2,
     ls="--",
     label=r"$v_k^T x_k^*=\pm\sqrt{v_k^TS_kv_k}$",
 )
 
-# Covector direction, normal to the constant-F^a lines (in the plot metric).
+# Tangent to the exact F^a level curve at x_k, and normal v_k.
 normal = v_plot / np.linalg.norm(v_plot)
+tangent_plot = np.array([1.0, slope])
+tangent_unit = tangent_plot / np.linalg.norm(tangent_plot)
+tangent_len = 0.25
+ax.annotate(
+    "",
+    xy=nominal + tangent_len * tangent_unit,
+    xytext=nominal,
+    arrowprops=dict(arrowstyle="-|>", color="C2", lw=2.0),
+    zorder=6,
+)
+ax.text(
+    *(nominal + tangent_len * tangent_unit + np.array([-0.035, 0.025])),
+    r"$t_k$",
+    color="C2",
+    fontsize=11,
+    zorder=7,
+    bbox=dict(boxstyle="round,pad=0.1", fc="white", ec="none", alpha=0.85),
+)
+
 arrow_len = 0.24
 ax.annotate(
     "",
@@ -137,6 +170,19 @@ ax.text(
     ha="center",
     zorder=7,
     bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.85),
+)
+
+# Right-angle marker between v_k and the F^a level tangent.
+s_ra = 0.032
+p1 = nominal + s_ra * tangent_unit
+p2 = p1 + s_ra * normal
+p3 = nominal + s_ra * normal
+ax.plot(
+    [p1[0], p2[0], p3[0]],
+    [p1[1], p2[1], p3[1]],
+    color="C1",
+    lw=1.3,
+    zorder=5,
 )
 
 ax.plot(nominal[0], nominal[1], "o", color="C0", ms=6, zorder=5)
@@ -167,6 +213,7 @@ ax.text(
             rf"$v_k^T S_k v_k={sigma2:.5f}$",
             rf"$\sqrt{{v_k^T S_k v_k}}={sigma:.4f}$",
             rf"$v_k^T\,\mu_k^*={float(v_state @ m_state):.5f}$",
+            rf"$v_k^T t_k={float(v_state @ np.array([-Δt * K * np.cos(θ0), 1.0])):.1e}$",
         ]
     ),
     transform=ax.transAxes,
