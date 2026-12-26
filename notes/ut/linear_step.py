@@ -18,29 +18,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import sympy as sp
 
+from params import Δt, K, a0, θ0, mean_radius, P_k, N_MC, N_locus, seed
 from plot_common import draw_flow
-
-# Linearization / nominal parameters.
-Δt = 1.0
-K = 0.5
-a0, θ0 = 0.0, 2.8
-
-# Mean-locus radius from the notes: ||pert(mu_k)|| = 0.1.
-mean_radius = 0.1
-
-# Covariance of pert(x_k), in state order (a, theta).
-# Replace this placeholder by the covariance you want to study.
-P_k = np.array(
-    [
-        [0.1, 0.05],
-        [0.05, 0.1],
-    ]
-)
-
-# Monte Carlo settings.
-N_MC = 200_000
-N_locus = 181
-seed = 12345
 
 # Symbolic map and exact Jacobian at the nominal point.
 a, θ = sp.symbols("a θ")
@@ -129,8 +108,18 @@ mc_a = a_next + m_mc[0]
 first_θ = θ_next + m_first[1]
 first_a = a_next + m_first[0]
 
-all_θ = np.concatenate([circle_θ, mc_θ, first_θ, [θ0, θ_next]])
-all_a = np.concatenate([circle_a, mc_a, first_a, [a0, a_next]])
+# 1-sigma covariance ellipse P_k at the selected point ("punto de estudio").
+P_plot = P_k[np.ix_([1, 0], [1, 0])]  # (theta, a) plotting order
+L_P = np.linalg.cholesky(P_plot)
+ellipse_angle = np.linspace(0.0, 2.0 * np.pi, 400)
+ellipse_unit = np.vstack([np.cos(ellipse_angle), np.sin(ellipse_angle)])
+ellipse_pts = (
+    np.array([circle_θ[selected], circle_a[selected]])[:, None]
+    + L_P @ ellipse_unit
+)
+
+all_θ = np.concatenate([circle_θ, mc_θ, first_θ, [θ0, θ_next], ellipse_pts[0]])
+all_a = np.concatenate([circle_a, mc_a, first_a, [a0, a_next], ellipse_pts[1]])
 pad_θ = 0.28 * (all_θ.max() - all_θ.min())
 pad_a = 0.28 * (all_a.max() - all_a.min())
 xmin, xmax = all_θ.min() - pad_θ, all_θ.max() + pad_θ
@@ -174,6 +163,16 @@ ax.plot(
 )
 ax.plot([first_θ[selected]], [first_a[selected]], "o", color="C3", ms=6.5, zorder=6)
 ax.plot([mc_θ[selected]], [mc_a[selected]], "o", color="C3", ms=6.5, zorder=6)
+
+ax.fill(ellipse_pts[0], ellipse_pts[1], color="C3", alpha=0.10, zorder=2)
+ax.plot(
+    ellipse_pts[0],
+    ellipse_pts[1],
+    color="C3",
+    lw=1.8,
+    label=r"$P_k^*$ en el punto de estudio",
+    zorder=4,
+)
 
 ax.set_xlim(xmin, xmax)
 ax.set_ylim(ymin, ymax)

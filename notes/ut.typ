@@ -622,7 +622,7 @@ $
 
   #figure(
     image("ut/linear_step.svg", width: 95%),
-    caption: [Propagación de la media exacta y su aproximación de primer orden. Se observa como las medias tienen cierto "bias" respecto a la trayectoria nominal, algo que la aproximación lineal no puede capturar.],
+    caption: [Propagación de la media exacta y su aproximación de primer orden.],
   ) <fig:linear_step>
 
   Ahora, para la distribución cuya media se marca en la figura consideremos los términos cuadráticos. Podemos entender la matriz $S_k$ como un tensor que indica, para cierta dirección, cual es la distancia media al cuadrado en esa dirección (hasta orden 1).
@@ -636,9 +636,8 @@ $
 
   #figure(
     image("ut/ellipsoid_projection.svg", width: 95%),
-    caption: [Error cuadrático medio cometido en $idx(F, a)$ como la proyección del elipsoide de $S_k$ en la dirección perpendicular a $v_k$, que a su vez es el vector perpendicular a las líneas de nivel de $idx(F, a)$.],
-  ) <fig:linear_step>
-
+    caption: [El covector $v_k$ es perpendicular a las líneas de nivel de $idx(F, a)$. La magnitud $sqrt(v_k^TT S_k v_k)$ es proporcional a la separación entre las dos tangentes al elipsoide.],
+  ) <fig:ellipsoid_projection>
 
   Por lo tanto, podemos entender el término
 
@@ -647,6 +646,13 @@ $
   $
 
   como el "bias" en la dirección $theta$
+
+
+  #figure(
+    image("ut/curvature_bias.svg", width: 95%),
+    caption: [Bias en la dirección $theta$ .],
+  ) <fig:curvature_term>
+
 
 ]
 

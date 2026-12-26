@@ -192,128 +192,90 @@ ax.legend(
 save(fig, "ellipsoid_projection.svg")
 
 # ---------------------------------------------------------------------------
-# Step 2: exact frequency map vs its linear/quadratic Taylor approximations.
+# Step 2: curvature of omega as the sagitta over the projected band.
 # ---------------------------------------------------------------------------
-fig, (ax, axr) = plt.subplots(1, 2, figsize=(11.8, 4.8))
+fig, ax = plt.subplots(figsize=(6.8, 4.9))
 
-dg = np.linspace(-0.58, 0.58, 500)
+dg = np.linspace(-0.36, 0.36, 500)
 ωp = -1.5 * ω0
 exact_theta = Δt * (np.exp(-1.5 * (g0 + dg)) - ω0)
 linear_theta = Δt * ωp * dg
-quad_theta = linear_theta + 0.5 * Δt * ωpp * dg**2
-rθ = 0.5 * Δt * ωpp * dg**2
-res_exact = exact_theta - linear_theta
 
-# Distribution of the linearized δg: mean μ_g, variance v_k^T P_k v_k.
-μ_g = float(v_state @ m_state)
-var_g = float(v_state @ P_state @ v_state)
-Eω = np.exp(-1.5 * (g0 + μ_g) + 0.5 * 1.5**2 * var_g)
-Δθ_exact_mean = Δt * (Eω - ω0)
-Δθ_exact_res = Δθ_exact_mean - Δt * ωp * μ_g
+f_minus = Δt * (np.exp(-1.5 * (g0 - sigma)) - ω0)
+f_plus = Δt * (np.exp(-1.5 * (g0 + sigma)) - ω0)
+secant_mid = 0.5 * (f_minus + f_plus)
+Δθ_curv = 0.5 * Δt * ωpp * sigma2
 
-for a in (ax, axr):
-    a.axvspan(-sigma, sigma, color="C0", alpha=0.10, zorder=0)
-    a.grid(True, color="0.92", lw=0.7)
-    a.set_xlim(dg[0], dg[-1])
-    a.set_xlabel(r"$\delta g=v_k^T x_k^*$")
-
-# Left: full nonlinear frequency map.
+ax.axvspan(-sigma, sigma, color="C0", alpha=0.10, zorder=0)
+ax.axhline(0.0, color="0.75", lw=0.8, zorder=1)
 ax.plot(
     dg,
     exact_theta,
     color="C0",
-    lw=2.3,
+    lw=2.2,
     zorder=3,
-    label=r"$\Delta t\,[\omega(g_0+\delta g)-\omega(g_0)]$",
+    label=r"$\Delta t\,[\omega(F^a)-\omega(a_{k+1})]$",
 )
 ax.plot(
     dg,
     linear_theta,
     color="0.45",
-    lw=1.3,
+    lw=1.2,
     ls=":",
     zorder=2,
-    label=r"lineal: $\Delta t\,\omega'(g_0)\delta g$",
+    label=r"$\Delta t\,\omega'(a_{k+1})\,(F^a-a_{k+1})$",
 )
 ax.plot(
-    dg,
-    quad_theta,
-    color="C1",
-    lw=1.6,
+    [],
+    [],
+    color="C0",
+    lw=6,
+    alpha=0.10,
+    label=r"$F^a-a_{k+1}=\pm\sqrt{v_k^TS_kv_k}$",
+)
+ax.plot(
+    [-sigma, sigma],
+    [f_minus, f_plus],
+    color="C3",
+    lw=1.4,
     ls="--",
     zorder=4,
-    label=r"cuadrática (mapa real aprox.)",
 )
-ax.axhline(0.0, color="0.7", lw=0.8, zorder=1)
-ax.axvline(0.0, color="0.7", lw=0.8, zorder=1)
-ax.set_ylabel(r"corrección en $\theta$")
-ax.set_title(r"Paso 2a: mapa real de $\omega$", fontsize=11)
-ax.legend(loc="upper right", fontsize=7.5, frameon=False)
+ax.plot([-sigma, sigma], [f_minus, f_plus], "o", color="C3", ms=5, zorder=5)
+ax.plot([0.0], [secant_mid], "o", color="C3", ms=6, zorder=6)
+
+ax.annotate(
+    "",
+    xy=(0.0, secant_mid),
+    xytext=(0.0, 0.0),
+    arrowprops=dict(arrowstyle="<->", color="C1", lw=1.6),
+    zorder=7,
+)
 ax.text(
-    0.02,
-    0.04,
-    rf"$a_{{k+1}}={g0:.4f}$" + "\n" +
-    rf"$\sigma_g={sigma:.4f}$",
-    transform=ax.transAxes,
-    fontsize=8,
+    0.018,
+    secant_mid + 0.012,
+    r"$\frac{\Delta t\,\omega''(a_{k+1})}{2}v_k^TS_kv_k$",
+    fontsize=9,
+    color="C1",
     va="bottom",
-    bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="0.8", alpha=0.92),
+    ha="left",
+    bbox=dict(boxstyle="round,pad=0.22", fc="white", ec="none", alpha=0.9),
     zorder=10,
 )
 
-# Right: residual after subtracting the linear term.
-axr.plot(
-    dg,
-    res_exact,
-    color="C0",
-    lw=2.3,
-    zorder=3,
-    label=r"$\Delta t\,[\omega(g_0+\delta g)-\omega(g_0)-\omega'(g_0)\delta g]$",
-)
-axr.plot(
-    dg,
-    rθ,
-    color="C1",
-    lw=2.0,
-    ls="--",
-    zorder=4,
-    label=r"$\frac{\Delta t}{2}\omega''(g_0)\,(\delta g)^2$",
-)
-axr.axhline(
-    Δθ_curv,
-    color="C2",
-    lw=1.5,
-    ls="--",
-    zorder=2,
-    label=rf"$\frac{{\Delta t}}{{2}}\omega''(g_0)v_k^TS_kv_k={Δθ_curv:.4f}$",
-)
-axr.axhline(
-    Δθ_exact_res,
-    color="C0",
-    lw=1.5,
-    ls=":",
-    zorder=2,
-    label=rf"$\mathbb{{E}}[r_{{\rm exac}}]={Δθ_exact_res:.4f}$ (analítica)",
-)
-axr.set_ylabel(r"residuo de curvatura en $\theta$")
-axr.set_title(r"Paso 2b: residuo exacto vs. término cuadrático", fontsize=11)
-axr.legend(loc="upper center", fontsize=7.2, frameon=False)
-axr.text(
-    0.02,
-    0.04,
-    "\n".join(
-        [
-            rf"$\omega''(a_{{k+1}})={ωpp:.4f}$",
-            rf"$v_k^T P_k v_k={var_g:.5f}$",
-            rf"$v_k^T \mu_k^*={μ_g:.5f}$",
-            rf"$\mathbb{{E}}[\omega]={Eω:.5f}$",
-        ]
-    ),
-    transform=axr.transAxes,
+ax.set_xlim(-0.33, 0.33)
+ax.set_ylim(-0.36, 0.52)
+ax.set_xlabel(r"$F^a-F^a(a_k,\theta_k)$")
+ax.set_ylabel(r"$\theta_{k+1}-\theta_k-\Delta t\,\omega(a_{k+1})$")
+ax.set_title("Paso 2", fontsize=10)
+ax.grid(True, color="0.93", lw=0.6)
+ax.legend(
+    loc="upper right",
     fontsize=8,
-    va="bottom",
-    bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="0.8", alpha=0.92),
-    zorder=10,
+    frameon=True,
+    facecolor="white",
+    edgecolor="0.8",
+    framealpha=0.95,
 )
 save(fig, "curvature_bias.svg")
 
