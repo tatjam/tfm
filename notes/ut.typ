@@ -618,7 +618,7 @@ $
     idx(F, θ)(a_k, θ_k) = θ_k + dt sqrt(1 / e^(3a)).
   $
 
-  Podemos empezar con la visualización del término lineal $J_k μ_k$. Consideremos una familia de distribuciones normales tal que $norm(pert(μ_k)) = #mean_radius$ y $pert(P_k) = mat(#pk00, #pk01; #pk10, #pk11)$. La trayectoria nominal está en $x_k = mat(#nom_a, #nom_theta)^TT$. Podemos entonces dibujar el lugar de $μ_(k+1)$, usando Monte Carlo, y la aproximación truncada a primer orden (tan solo $μ_(k+1) = J_k μ_k$):
+  Podemos empezar con la visualización del término lineal $J_k μ_k$. Consideremos una familia de distribuciones normales tal que $norm(pert(μ_k)) = #mean_radius$ y $pert(P_k) = mat(#pk00, #pk01 ; #pk10, #pk11)$. La trayectoria nominal está en $x_k = mat(#nom_a, #nom_theta)^TT$. Podemos entonces dibujar el lugar de $μ_(k+1)$, usando Monte Carlo, y la aproximación truncada a primer orden (tan solo $μ_(k+1) = J_k μ_k$):
 
   #figure(
     image("ut/linear_step.svg", width: 95%),
