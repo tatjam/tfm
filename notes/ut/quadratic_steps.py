@@ -12,15 +12,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-
-# Parameters shared with linear_step.py.
-Δt = 1.0
-K = 0.5
-a0, θ0 = 0.0, 2.8
-P_state = np.array([[0.1, 0.05], [0.05, 0.1]])
-
-# Selected mean perturbation from linear_step.py (state order (a, theta)).
-m_state = np.array([-0.09271838545667874, 0.037460659341591])
+from params import Δt, K, a0, θ0, P_k as P_state, m_state
 
 # State order (a, theta); plotting order (theta, a).
 perm = [1, 0]

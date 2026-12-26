@@ -3,8 +3,10 @@
 
 import numpy as np
 
+from params import K as DEFAULT_K
 
-def draw_flow(ax, xlim, ylim, K=0.5, nx=14, ny=10):
+
+def draw_flow(ax, xlim, ylim, K=DEFAULT_K, nx=14, ny=10):
     """Draw the faint phase-space flow (dot θ, dot a) = (ω(a), u(θ))."""
     TG, AG = np.meshgrid(
         np.linspace(xlim[0], xlim[1], nx),

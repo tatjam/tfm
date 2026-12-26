@@ -6,12 +6,8 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
+from params import Δt, K, a0, θ0
 from plot_common import draw_flow
-
-# Parameters of the linear_step / quadratic_steps model.
-Δt = 1.0
-K = 0.5
-a0, θ0 = 0.0, 2.8
 
 u = lambda θ: K * np.sin(θ)
 ω = lambda a: np.exp(-1.5 * a)
