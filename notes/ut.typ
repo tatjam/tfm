@@ -66,7 +66,7 @@ $
 
 dónde $cov(a, b) = expec((a - expec(a)) (b - expec(b))^TT)$. Las lineas sobre los símbolos representan estadísticas del muestreo.
 
-Denominaremos $hat(x)_k$ a la distribución estadística que representa nuestro conocimiento sobre $x_k$, dado un cierto $z_0$. En el instante inicial, lo mejor que podemos hacer es asumir
+Denominaremos $hat(x)_k$ a la distribución estadística que representa nuestro conocimiento sobre $x_k$, dado un cierto $z_0$. En el instante inicial, podemos aproximar los momentos iniciales como
 
 $
   expec(hat(x)_0) = overline(Z_0) = mu_0, \
@@ -76,7 +76,7 @@ $
 En general, para cada instante de tiempo posterior, denominaremos $mu_k$ a la media de nuestra estimación de la posición, y $P_k$ a su matriz de covarianza.
 
 #example[Método de Monte Carlo (MC)][
-  Conocido $mu_k$ y $P_k$, una forma de calcular $mu_(k+1)$ y $P_(k+1)$ es simplemente tomar un gran número de muestras $A_k = {idx(a_k, 1), idx(a_k, 2), ...}$ de la distribución $hat(x)_k$, y calcular $idx(a_(k+1), i) = f(idx(a_k, i))$, obteniendo el conjunto de muestras $A_(k+1)$.
+  Conocido $mu_k$ y $P_k$ y asumiendo distribución normal, una forma de calcular $mu_(k+1)$ y $P_(k+1)$ es simplemente tomar un gran número de muestras $A_k = {idx(a_k, 1), idx(a_k, 2), ...}$ de la distribución $hat(x)_k$, y calcular $idx(a_(k+1), i) = f(idx(a_k, i))$, obteniendo el conjunto de muestras $A_(k+1)$.
 
   Para un gran número de muestras, $overline(A_(k+1)) ≈ mu_(k+1)$ y $overline(cov)(A_(k+1), A_(k+1)) ≈ P_(k+1)$.
 ]
@@ -95,7 +95,7 @@ En general, para cada instante de tiempo posterior, denominaremos $mu_k$ a la me
   Podemos entonces escribir, despreciando términos de orden 2 o superiores, y tomando $epsilon ~ gauss(0, P_k)$,
 
   $
-    mu_(k+1) = expec(f(mu_k)) = integral f(mu_k + epsilon) p(epsilon) dd(epsilon) ≈ \
+    mu_(k+1) = expec(f(mu_k + ε)) = integral f(mu_k + epsilon) p(epsilon) dd(epsilon) ≈ \
     ≈ f integral p(epsilon) dd(epsilon) + J_f integral epsilon p(epsilon) dd(epsilon) = f(mu_k),
   $
 
@@ -125,7 +125,7 @@ En general, para cada instante de tiempo posterior, denominaremos $mu_k$ a la me
 
 == La transformada "unscented" (UT)
 
-Julier y Uhlmann @julierNewMethodNonlinear2000 introducen el método UT con el fin de ofrecer un método de estimación para sistemas no lineales que no requiera linealizarlos, proponiéndolo como una sustitución para los métodos basados en la matriz de transición de estaods (STM) previamente introducida.
+Julier y Uhlmann @julierNewMethodNonlinear2000 introducen el método UT con el fin de ofrecer un método de estimación para sistemas no lineales que no requiera linealizarlos, proponiéndolo como una sustitución para los métodos basados en la matriz de transición de estados (STM) previamente introducida.
 
 En los ejemplos anteriores hemos visto como el método EKF (o su propagador de incertidumbre, STM) ignora totalmente los términos de orden 2 o superior tanto en la media como la covarianza, lo que causa errores significativos si estas no linealidades son grandes. Además, el cálculo del Jacobiano puede ser complicado, o puede ser que trabajemos con un sistema que no admite fácil diferenciación.
 
@@ -186,7 +186,7 @@ $
   idx(W, 0) = 1 - 2n / (2(n + κ)) = κ / (n + κ).
 $
 
-Notamos que $κ > -n$ para que los pesos sean reales y no aparezcan divisiones por cero.
+Notamos que $κ > -n$ para que los pesos estén bien definidos.
 
 
 
@@ -276,7 +276,7 @@ Dónde denominamos a la constante $cov(ω(a_0), ω(a_0)) = V$.
 
 Notamos que
 $
-  cov(θ_k, ω(a_0)) = cov(θ_(k-1) + ω(a_k) dt, ω(a_0)) = \
+  cov(θ_k, ω(a_0)) = cov(θ_(k-1) + ω(a_(k-1)) dt, ω(a_0)) = \
   = cov(θ_(k-1), ω(a_0)) + dt cov(ω(a_0), ω(a_0)) = cov(θ_(k-1), ω(a_0)) + V dt.
 $
 
@@ -320,8 +320,8 @@ $
 Asumamos, de forma errónea, que la distribución es Gaussiana multivariable en todos los pasos. Esto nos permite aplicar el lema de Stein a la expresión $cov(θ_k, ω(a_0))$, ignorando la linealidad de la actualización de $θ$ en este modelo simplificado. Entonces, de forma general, podríamos escribir
 
 $
-  cov(a_0, ω(a_0)) = c & = idx(P_k, a a) expec(w'(a_0)) quad "y" \
-      cov(θ_k, ω(a_0)) & = idx(P_k, a θ) expec(w'(a_0)),
+  cov(a_0, ω(a_0)) = c & = idx(P_k, a a) expec(ω'(a_0)) quad "y" \
+      cov(θ_k, ω(a_0)) & = idx(P_k, a θ) expec(ω'(a_0)),
 $
 
 luego podemos escribir
@@ -364,11 +364,11 @@ Por Cauchy-Schwarz,
 
 $
   cov(a_0, ω(a_0))^2 <= cov(a_0, a_0) med cov(ω(a_0), ω(a_0)), \
-  cov(a_9, ω(a_0))^2 / cov(a_0, a_0) <= cov(ω(a_0), ω(a_0)), \
+  cov(a_0, ω(a_0))^2 / cov(a_0, a_0) <= cov(ω(a_0), ω(a_0)), \
   V - c² / idx(P_0, a a) >= 0
 $
 
-ya que $cov(a_0, a_0) > 0$. Concluimos por tanto que asumir la distribución Gaussiana va a subestimar la covarianza real en el término $idx(P_k, θ θ)$.
+ya que $cov(a_0, a_0) > 0$. Concluimos por tanto que asumir la distribución Gaussiana nunca va a sobrestimar la covarianza real en el término $idx(P_k, θ θ)$.
 
 #example[Experimento numérico de la degradación por remuestreo][
   Consideremos el sistema particular $ω(a) = sqrt(1 / e^(3 a))$, con $μ_0 = mat(ν; 0)$ y $P_0 = mat(η, 0; 0, 0.01)$, donde
@@ -380,12 +380,12 @@ ya que $cov(a_0, a_0) > 0$. Concluimos por tanto que asumir la distribución Gau
   de modo que $a_0$ sea normal y $e^(a_0)$ tiene media $95$ y varianza $5$. Estos valores se han elegido de forma que
 
   $
-    sqrt((G M_♁) / (7000"km")) = sqrt(1 / e^(3 a_0))
+    sqrt((G M_♁) / (7000"km")^3) ≈ expec(sqrt(1 / e^(3 a_0)))
   $
 
-  siendo $G M_♁$ el parámetro gravitacional de la Tierra, de forma que el problema represente un caso de órbita circular LEO.
+  siendo $G M_♁$ el parámetro gravitacional de la Tierra, de forma que el problema sea algo representativo de un caso de órbita circular LEO.
 
-  La solución ex exacta y se obtiene integrando las expresiones:
+  La solución es exacta y se obtiene integrando las expresiones:
 
   $
     m = expec(ω(a_0)) = exp(-3/2 idx(μ_0, a) + 9/8 idx(P_0, a a)) ≈ 1.08110 ⋅ 10^(-3),
@@ -409,7 +409,7 @@ ya que $cov(a_0, a_0) > 0$. Concluimos por tanto que asumir la distribución Gau
     V - c^2 / idx(P_0, a a) = V - 9/4 idx(P_0, a a) m^2 ≈ 9.07929 ⋅ 10^(-13) > 0,
   $
 
-  por lo que se cumple estrictamente la desigualdad de Cauchy-Schwarz. La comparación con un un T secuencial se muestra en la @fig:ut_degradation.
+  por lo que se cumple estrictamente la desigualdad de Cauchy-Schwarz. La comparación con un UT secuencial se muestra en la @fig:ut_degradation. Notamos que el método UT *no utiliza el lema de Stein directamente*, simplemente aproxima las cantidades, que nosotros hemos calculado analíticamente, mediante cuadratura. Pero, en ambos casos, se pierde información sobre los momentos de orden superior a 2, y por ello resultan comparables.
 
   #figure(
     image("ut/theta_theta_covariance.svg", width: 95%),
@@ -577,7 +577,7 @@ $
   expec(pert(a_k) pert(θ_k)) = cov(pert(a_k), pert(θ_k)) + expec(pert(a_k)) expec(pert(θ_k)) = idx(pert(P_k), a θ) + idx(pert(μ_k), a) idx(pert(μ_k), θ).
 $
 
-Simplificando (ver `statistics.py`), podemos escribir la media completa
+Simplificando (ver `statistics.py`), podemos escribir la media hasta segundo orden
 
 $
   pert(μ_(k+1)) &= J_k pert(μ_k) + (dt u''(θ_k))/2 idx(S_k, θ θ) mat(1; dt ω'(a_(k+1)))\
@@ -607,27 +607,27 @@ $
   Con el fin de garantizar la intuición, podemos ofrecer una interpretación visual de cada término. Para ello, utilizaremos el mapa particular con
 
   $
-    ω(x) = sqrt(1 / e^(3a)), \
-    u(x) = #K sin(x),
+    ω(a) = sqrt(1 / e^(3a)), \
+    u(θ) = #K sin(θ),
   $
 
   tal que
 
   $
     idx(F, a)(a_k, θ_k) = a_k + #K dt sin(θ_k),\
-    idx(F, θ)(a_k, θ_k) = θ_k + dt sqrt(1 / e^(3a)).
+    idx(F, θ)(a_k, θ_k) = θ_k + dt sqrt(1 / e^(3 a_(k+1))).
   $
 
-  Podemos empezar con la visualización del término lineal $J_k μ_k$. Consideremos una familia de distribuciones normales tal que $norm(pert(μ_k)) = #mean_radius$ y $pert(P_k) = mat(#pk00, #pk01 ; #pk10, #pk11)$. La trayectoria nominal está en $x_k = mat(#nom_a, #nom_theta)^TT$. Podemos entonces dibujar el lugar de $μ_(k+1)$, usando Monte Carlo, y la aproximación truncada a primer orden (tan solo $μ_(k+1) = J_k μ_k$):
+  Podemos empezar con la visualización del término lineal $J_k pert(μ_k)$. Consideremos una familia de distribuciones normales tal que $norm(pert(μ_k)) = #mean_radius$ y $pert(P_k) = mat(#pk00, #pk01 ; #pk10, #pk11)$. La trayectoria nominal está en $x_k = mat(#nom_a, #nom_theta)^TT$. Podemos entonces dibujar el lugar de $pert(μ_(k+1))$, usando Monte Carlo, y la aproximación truncada a primer orden (tan solo $pert(μ_(k+1)) = J_k pert(μ_k)$):
 
   #figure(
     image("ut/linear_step.svg", width: 95%),
     caption: [Propagación de la media exacta y su aproximación de primer orden.],
   ) <fig:linear_step>
 
-  Ahora, para la distribución cuya media se marca en la figura consideremos los términos cuadráticos. Podemos entender la matriz $S_k$ como un tensor que indica, para cierta dirección, cual es la distancia media al cuadrado en esa dirección (hasta orden 1).
+  Ahora, para la distribución cuya media se marca en la figura consideremos los términos cuadráticos. La matriz $S_k$ es el tensor de momentos de orden 2 brutos tomados respecto a la trayectoria nominal. Para cualquier vector $u$, $u^T S_k u = expec((u^TT pert(x_k))^2)$ representa la distancia al cuadrado media de las muestras proyectadas en la dirección $u$.
 
-  Por su parte, El covector $v_k$ apunta en la dirección de máximo crecimiento de $idx(F, a)$. Por lo tanto, $v_k^TT S_k v_k$ aproxima el error cuadrático medio cometido en $idx(F, a)$ respecto a la trayectoria nominal. Algebraícamente,
+  Por su parte, El vector $v_k$ apunta en la dirección de máximo crecimiento de $idx(F, a)$. Por lo tanto, $v_k^TT S_k v_k$ aproxima el error cuadrático medio cometido en $idx(F, a)$ respecto a la trayectoria nominal. Algebraicamente,
 
   $
     expec(δ idx(F, a)^2) ≈ expec((v_k^TT pert(x_k))^2) = expec((v_k^TT pert(x_k))(v_k^TT pert(x_k))^TT) = \
@@ -663,7 +663,7 @@ $
 
 En @julierNewMethodNonlinear2000 se propone una modificación al método, que justificaremos desde un ángulo diferente.
 
-= Anéxo 1 - Expresiones estadísticas
+= Anexo 1 - Expresiones estadísticas
 
 #theorem[Centro de gravedad esperado del mapa de una normal][
   Para una variable aleatoria $x ~ gauss(μ, P)$ en $ℝ^n$, y una función diferenciable $f: ℝ^n -> ℝ$ con requisitos de convergencia #box[$expec(|f(x)| norm(x)) < ∞$] y $expec(norm(∇ f(x))) < ∞$,
@@ -671,7 +671,7 @@ En @julierNewMethodNonlinear2000 se propone una modificación al método, que ju
   $
     expec(x f(x)) = μ expec(f(x)) + P expec(∇ f(x))
   $
-]
+]<th:normal_center_of_grav>
 
 #proof[
   Podemos encontrar $L$ tal que $P = L L^TT$ y que nos permita escribir #box[$x = μ + L w$] siendo $w ~ gauss(0, 1_(n × n))$.
@@ -679,13 +679,13 @@ En @julierNewMethodNonlinear2000 se propone una modificación al método, que ju
   La PDF de la normal multivariable para $w$ es
 
   $
-    φ(w) = e^(-1/2 w^TT w) / (2 π)^(-n/2),
+    φ(w) = e^(-1/2 w^TT w) / (2 π)^(n/2),
   $
 
   o escrito en cada una de las coordenadas
 
   $
-    φ(w) = sum_i e^(-1/2 w_i^2) / (2 π)^(-n/2)
+    φ(w) = product_i e^(-1/2 w_i^2) / sqrt(2 π)
   $
 
   tenemos que cada coordenada de su gradiente es
@@ -710,7 +710,7 @@ En @julierNewMethodNonlinear2000 se propone una modificación al método, que ju
 
   $
     ∫_ℝ underbrace(f(w), u) underbrace(w_i φ(w) dd(w_i), dd(v)) = \
-    = evaluated(f(w) φ(w_i))_(w->-∞)^(w->∞) + ∫_ℝ φ(w) pdv(f, w_i) dd(w_i).
+    = evaluated(-f(w) φ(w))_(w->-∞)^(w->∞) + ∫_ℝ φ(w) pdv(f, w_i) dd(w_i).
   $
 
   Sin entrar en más detalle, el primer término desaparece por los límites impuestos a $f$ en el teorema. Queda por tanto la expresión reducida a $expec(pdv(f, w_i))$, y sustituyendo de nuevo en la integral completa,
@@ -752,30 +752,26 @@ En @julierNewMethodNonlinear2000 se propone una modificación al método, que ju
   Para una variable aleatoria $x ~ gauss(μ, P)$ en $ℝ^n$, y una función diferenciable $f: ℝ^n -> ℝ$ que cumpla $expec(|f(x)| norm(x)) < ∞$ y $expec(norm(∇ f(x))) < ∞$,
 
   $
-    cov(f(x), x) = expec((x - μ) f(x)) = P expec(∇ f(x)),
+    cov(x, f(x)) = expec((x - μ) f(x)) = P expec(∇ f(x)),
   $
 
   lo que permite obtener cada covarianza
 
   $
-    cov(f(x), x_i) = sum_j idx(P, i j) expec(pdv(f(x), x_j))
+    cov(x_i, f(x)) = sum_j idx(P, i j) expec(pdv(f(x), x_j))
   $
 ]
 
 #proof[
 
   $
-    cov(f(x), x) = expec((f(x) - expec(f(x)))(x - μ)) = \
+    cov(x, f(x)) = expec((f(x) - expec(f(x)))(x - μ)) = \
     expec(x f(x) - μ f(x) - x expec(f(x)) + μ expec(f(x))) = \
     expec(x f(x)) - μ expec(f(x)) - μ expec(f(x)) + μ expec(f(x)) = \
     expec(x f(x)) - μ expec(f(x)).
   $
 
-  Y del teorema para el centro de masas de un mapa de una normal conocemos que
-
-  $
-    expec(x f(x)) = μ expec(f(x)) + P expec(∇ f(x)).
-  $
+  Que da la expresión a demostrar con el @th:normal_center_of_grav.
 
 ]
 
