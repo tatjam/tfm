@@ -85,21 +85,31 @@ ax.plot(
 
 slope = -v_plot[0]
 xx = np.linspace(xlim[0], xlim[1], 2)
-θ_grid = np.linspace(xlim[0], xlim[1], 400)
 
-# Exact level curves of F^a = a + Δt K sin(θ): a = F^a - Δt K sin(θ).
-level_offsets = np.linspace(-0.4, 0.4, 9)
-for i, offset in enumerate(level_offsets):
-    level_curve = g0 + offset - Δt * K * np.sin(θ_grid)
-    ax.plot(
-        θ_grid,
-        level_curve,
-        color="C2",
-        lw=1.0,
-        alpha=0.75,
-        zorder=1.5,
-        label=r"niveles de $F^a$" if i == len(level_offsets) // 2 else None,
-    )
+# Faint topographic background: filled contours + level lines of F^a.
+θ_grid = np.linspace(xlim[0], xlim[1], 400)
+a_grid = np.linspace(ylim[0], ylim[1], 350)
+TH, AA = np.meshgrid(θ_grid, a_grid)
+FA = AA + Δt * K * np.sin(TH)
+levels = np.linspace(FA.min(), FA.max(), 17)
+ax.contourf(TH, AA, FA, levels=levels, cmap="YlGnBu", alpha=0.24, zorder=0)
+ax.contour(
+    TH,
+    AA,
+    FA,
+    levels=levels,
+    colors="0.45",
+    linewidths=0.45,
+    alpha=0.55,
+    zorder=0.8,
+)
+ax.plot(
+    [],
+    [],
+    color="0.45",
+    lw=0.7,
+    label=r"niveles de $F^a$",
+)
 
 # Linearized level lines of v_k^T x_k^*: center and +/- projected width.
 ax.plot(xx, a0 + slope * (xx - θ0), color="0.65", lw=1.1, zorder=1)
