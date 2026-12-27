@@ -192,68 +192,70 @@ ax.legend(
 save(fig, "ellipsoid_projection.svg")
 
 # ---------------------------------------------------------------------------
-# Step 2: curvature of omega as the sagitta over the projected band.
+# Step 2: second-order curvature term as a parabola over the projected band.
 # ---------------------------------------------------------------------------
 fig, ax = plt.subplots(figsize=(6.8, 4.9))
 
-dg = np.linspace(-0.36, 0.36, 500)
-ωp = -1.5 * ω0
-exact_theta = Δt * (np.exp(-1.5 * (g0 + dg)) - ω0)
-linear_theta = Δt * ωp * dg
+xi = np.linspace(-0.36, 0.36, 500)
+b_curv = 0.5 * Δt * ωpp
+quadratic_theta = b_curv * xi**2
+Δθ_curv = b_curv * sigma2
 
-f_minus = Δt * (np.exp(-1.5 * (g0 - sigma)) - ω0)
-f_plus = Δt * (np.exp(-1.5 * (g0 + sigma)) - ω0)
-secant_mid = 0.5 * (f_minus + f_plus)
-Δθ_curv = 0.5 * Δt * ωpp * sigma2
-
-ax.axvspan(-sigma, sigma, color="C0", alpha=0.10, zorder=0)
+ax.axvspan(
+    -sigma,
+    sigma,
+    color="C0",
+    alpha=0.10,
+    zorder=0,
+    label=r"$|\xi|\leq\sigma$: proxy simétrico de $\mathbb{E}[\xi^2]$",
+)
 ax.axhline(0.0, color="0.75", lw=0.8, zorder=1)
 ax.plot(
-    dg,
-    exact_theta,
+    xi,
+    quadratic_theta,
     color="C0",
     lw=2.2,
     zorder=3,
-    label=r"$\Delta t\,[\omega(F^a)-\omega(a_{k+1})]$",
+    label=r"$\frac{\Delta t\,\omega''(a_{k+1})}{2}\,\xi^2$",
 )
 ax.plot(
-    dg,
-    linear_theta,
-    color="0.45",
-    lw=1.2,
+    [-sigma, -sigma],
+    [0.0, Δθ_curv],
+    color="C3",
+    lw=1.0,
     ls=":",
-    zorder=2,
-    label=r"$\Delta t\,\omega'(a_{k+1})\,(F^a-a_{k+1})$",
+    zorder=3,
 )
 ax.plot(
-    [],
-    [],
-    color="C0",
-    lw=6,
-    alpha=0.10,
-    label=r"$F^a-a_{k+1}=\pm\sqrt{v_k^TS_kv_k}$",
+    [sigma, sigma],
+    [0.0, Δθ_curv],
+    color="C3",
+    lw=1.0,
+    ls=":",
+    zorder=3,
 )
 ax.plot(
     [-sigma, sigma],
-    [f_minus, f_plus],
+    [Δθ_curv, Δθ_curv],
     color="C3",
     lw=1.4,
     ls="--",
     zorder=4,
+    label=r"cuerda en $\pm\sigma$",
 )
-ax.plot([-sigma, sigma], [f_minus, f_plus], "o", color="C3", ms=5, zorder=5)
-ax.plot([0.0], [secant_mid], "o", color="C3", ms=6, zorder=6)
+ax.plot([-sigma, sigma], [Δθ_curv, Δθ_curv], "o", color="C3", ms=5, zorder=5)
+ax.plot([0.0], [Δθ_curv], "o", color="C3", ms=6, zorder=6)
 
 ax.annotate(
     "",
-    xy=(0.0, secant_mid),
+    xy=(0.0, Δθ_curv),
     xytext=(0.0, 0.0),
     arrowprops=dict(arrowstyle="<->", color="C1", lw=1.6),
     zorder=7,
 )
 ax.text(
     0.018,
-    secant_mid + 0.012,
+    Δθ_curv + 0.012,
     r"$\frac{\Delta t\,\omega''(a_{k+1})}{2}v_k^TS_kv_k$",
     fontsize=9,
     color="C1",
@@ -264,13 +266,13 @@ ax.text(
 )
 
 ax.set_xlim(-0.33, 0.33)
-ax.set_ylim(-0.36, 0.52)
-ax.set_xlabel(r"$F^a-F^a(a_k,\theta_k)$")
-ax.set_ylabel(r"$\theta_{k+1}-\theta_k-\Delta t\,\omega(a_{k+1})$")
-ax.set_title("Paso 2", fontsize=10)
+ax.set_ylim(-0.012, 0.115)
+ax.set_xlabel(r"$\xi = v_k^T\operatorname{pert}(x_k)$")
+ax.set_ylabel(r"término cuadrático en $\theta$")
+ax.set_title(r"Paso 2: término de curvatura $\omega''$", fontsize=10)
 ax.grid(True, color="0.93", lw=0.6)
 ax.legend(
-    loc="upper right",
+    loc="upper left",
     fontsize=8,
     frameon=True,
     facecolor="white",
