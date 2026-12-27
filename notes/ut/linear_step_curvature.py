@@ -104,8 +104,6 @@ print(
 fig, ax = plt.subplots(figsize=(7.0, 5.6))
 
 # Absolute phase-space coordinates (x-axis theta, y-axis a).
-circle_θ = θ0 + m_θ
-circle_a = a0 + m_a
 mc_θ = θ_next + m_mc[1]
 mc_a = a_next + m_mc[0]
 first_θ = θ_next + m_first[1]
@@ -113,21 +111,8 @@ first_a = a_next + m_first[0]
 curv_θ = θ_next + m_curv[1]
 curv_a = a_next + m_curv[0]
 
-# 1-sigma covariance ellipse P_k at the selected point ("punto de estudio").
-P_plot = P_k[np.ix_([1, 0], [1, 0])]  # (theta, a) plotting order
-L_P = np.linalg.cholesky(P_plot)
-ellipse_angle = np.linspace(0.0, 2.0 * np.pi, 400)
-ellipse_unit = np.vstack([np.cos(ellipse_angle), np.sin(ellipse_angle)])
-ellipse_pts = (
-    np.array([circle_θ[selected], circle_a[selected]])[:, None] + L_P @ ellipse_unit
-)
-
-all_θ = np.concatenate(
-    [circle_θ, mc_θ, first_θ, curv_θ, [θ0, θ_next], ellipse_pts[0]]
-)
-all_a = np.concatenate(
-    [circle_a, mc_a, first_a, curv_a, [a0, a_next], ellipse_pts[1]]
-)
+all_θ = np.concatenate([mc_θ, first_θ, curv_θ, [θ_next]])
+all_a = np.concatenate([mc_a, first_a, curv_a, [a_next]])
 pad_θ = 0.28 * (all_θ.max() - all_θ.min())
 pad_a = 0.28 * (all_a.max() - all_a.min())
 xmin, xmax = all_θ.min() - pad_θ, all_θ.max() + pad_θ
@@ -136,15 +121,6 @@ ymin, ymax = all_a.min() - pad_a, all_a.max() + pad_a
 # Muted background: flow (dθ, da) = (ω(a), u(θ)).
 draw_flow(ax, (xmin, xmax), (ymin, ymax), K=K)
 
-ax.fill(circle_θ, circle_a, color="C0", alpha=0.10, zorder=1)
-ax.plot(
-    circle_θ,
-    circle_a,
-    color="C0",
-    lw=1.8,
-    label=f"$\\|\\mu_k^*\\|={mean_radius}$",
-    zorder=2,
-)
 ax.plot(
     first_θ,
     first_a,
@@ -165,32 +141,20 @@ ax.plot(
 )
 ax.plot(mc_θ, mc_a, color="C2", lw=2.0, label="$\mu_{k + 1}^*$ (MC)", zorder=5)
 
-ax.plot([θ0], [a0], "o", color="C0", ms=5, zorder=6)
 ax.plot([θ_next], [a_next], "o", color="C2", ms=5, zorder=6)
 
-# Corresponding selected point on the starting locus and on all ending loci.
+# Corresponding selected point on all ending loci.
 ax.plot(
-    [circle_θ[selected]],
-    [circle_a[selected]],
+    [first_θ[selected]],
+    [first_a[selected]],
     "o",
     color="C3",
     ms=6.5,
     label="punto de estudio",
     zorder=7,
 )
-ax.plot([first_θ[selected]], [first_a[selected]], "o", color="C3", ms=6.5, zorder=7)
 ax.plot([curv_θ[selected]], [curv_a[selected]], "o", color="C3", ms=6.5, zorder=7)
 ax.plot([mc_θ[selected]], [mc_a[selected]], "o", color="C3", ms=6.5, zorder=7)
-
-ax.fill(ellipse_pts[0], ellipse_pts[1], color="C3", alpha=0.10, zorder=2)
-ax.plot(
-    ellipse_pts[0],
-    ellipse_pts[1],
-    color="C3",
-    lw=1.8,
-    label=r"$P_k^*$ en el punto de estudio",
-    zorder=4,
-)
 
 ax.set_xlim(xmin, xmax)
 ax.set_ylim(ymin, ymax)
