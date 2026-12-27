@@ -114,8 +114,7 @@ L_P = np.linalg.cholesky(P_plot)
 ellipse_angle = np.linspace(0.0, 2.0 * np.pi, 400)
 ellipse_unit = np.vstack([np.cos(ellipse_angle), np.sin(ellipse_angle)])
 ellipse_pts = (
-    np.array([circle_θ[selected], circle_a[selected]])[:, None]
-    + L_P @ ellipse_unit
+    np.array([circle_θ[selected], circle_a[selected]])[:, None] + L_P @ ellipse_unit
 )
 
 all_θ = np.concatenate([circle_θ, mc_θ, first_θ, [θ0, θ_next], ellipse_pts[0]])
@@ -134,7 +133,7 @@ ax.plot(
     circle_a,
     color="C0",
     lw=1.8,
-    label=r"$\|\mu_k^*\|=0.1$",
+    label=f"$\\|\\mu_k^*\\|={mean_radius}$",
     zorder=2,
 )
 ax.plot(

@@ -603,6 +603,8 @@ $
 #let pk10 = pk.at(1).at(0)
 #let pk11 = pk.at(1).at(1)
 
+#pagebreak()
+
 #example[Visualización de la propagación de la media][
   Con el fin de garantizar la intuición, podemos ofrecer una interpretación visual de cada término. Para ello, utilizaremos el mapa particular con
 
@@ -645,13 +647,21 @@ $
     (dt ω''(a_(k+1))) / 2 (v_k^TT S_k v_k) mat(0; 1) quad (a_(k+1) = idx(F, a)(a_k, θ_k))
   $
 
-  como el "bias" en la dirección $theta$
+  #text(red)[TODO]
+
+  #figure(
+    image("ut/curvature_bias.svg", width: 75%),
+    caption: [Bias en la dirección $theta$ .],
+  ) <fig:curvature_term>
+
+  Incluyendo este término junto con $J_k pert(μ_k)$, obtenemos una mejor aproximación de la media,como apreciamos para toda la familia de distribuciones estudiada:
 
 
   #figure(
-    image("ut/curvature_bias.svg", width: 95%),
+    image("ut/linear_step_curvature.svg", width: 75%),
     caption: [Bias en la dirección $theta$ .],
   ) <fig:curvature_term>
+
 
 
 ]

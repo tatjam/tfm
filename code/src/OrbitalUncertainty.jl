@@ -32,9 +32,14 @@ export isapprox_angle
 include("propagators/MonteCarlo.jl")
 export run_monte_carlo
 
+include("statistics/PDM.jl")
+export equilibrated_pdm, equilibrated_sqrt, nearest_pd_matrix
+
 include("propagators/UT.jl")
-export SigmaVectors, ut_propagate, run_ut, nearest_pd_matrix
-export equilibrated_sqrt, equilibrated_pdm
+export SigmaVectors, ut_propagate, run_ut
+
+include("propagators/CL.jl")
+export CorrectedLinearGaussian, ut_cl_propagate, run_ut_cl
 
 include("propagators/STM.jl")
 export run_stm
