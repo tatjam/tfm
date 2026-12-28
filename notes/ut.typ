@@ -136,7 +136,7 @@ La idea del método UT es introducir una serie de $2n + 1$ puntos asociados a la
 
 Denominemos al conjunto de puntos $X_k = {idx(X_k, 0), idx(X_k, 1), ..., idx(X_k, 2n)}$, siendo $n$ el número de dimensiones del problema, asociados a una serie de escalares $W = {idx(W, 0), idx(W, 1), ..., idx(W, 2n)}$.
 
-El punto $idx(X_k, 0)$ se fija en $μ_k$, mientras que el resto se situan en el elipsoide de Mahalanobis a través de alguna raiz cuadrada matricial $A_k = sqrt(P_k)$,tal que $P_k = A_k A_k^TT$ @julierNewMethodNonlinear2000:
+El punto $idx(X_k, 0)$ se fija en $μ_k$, mientras que el resto se situan en el elipsoide de Mahalanobis a través de alguna raiz cuadrada matricial $A_k = sqrt(P_k)$, tal que $P_k = A_k A_k^TT$ @julierNewMethodNonlinear2000:
 
 $
   idx(X_k, i) = μ_k + sqrt(n + κ) thin [A_k]_i, \
@@ -517,7 +517,7 @@ $
   )
 $
 
-de nuevo con las derivadas y Hessiano evaluados en $(a_k, θ_k)$. Con esta notación, podemos escribir
+de nuevo con las derivadas y Hessiano evaluados en $(a_k, θ_k)$. Notamos que $det J_k = 1$ por la construcción del mapa. Con esta notación, podemos escribir
 
 $
   pert(x_(k+1)) = J_k pert(x_k) + Q_k (pert(x_k)) + O(norm(pert(x_k))^3).
@@ -690,6 +690,74 @@ $
 
 
 === Covarianza
+
+De igual forma, podemos calcular cada término de la matriz de covarianza. Las expresiones se desarrollan simbólicamente (ver `taylor_expansion.py`) para obtener
+
+$
+  pert(P_(k+1)) &= S_(k+1) - pert(μ_(k+1)) pert(μ_(k+1))^TT, \
+  S_(k+1) &= \
+  &= J_k S_k J_k^TT + J_k expec(pert(x_k) Q_k (pert(x_k))^TT) + expec(Q_k (pert(x_k)) pert(x_k)^TT) J_k^TT + expec(Q_k (pert(x_k)) Q_k (pert(x_k))^TT) + O(norm(pert(x_k))^4).
+$
+
+== El método UT escrito para este sistema
+
+Conocidas las expresiones exactas (hasta cierto orden) para la media y covarianza, podemos plantear el estudio del método UT para el mismo sistema. Dispondremos de 5 sigma-points, ${idx(X_k, 0), idx(X_k, 1), idx(X_k, 2), idx(X_k, 3), idx(X_k, 4)}$, con sus respectivos pesos $idx(W, i)$, definidos como al principio del documento.
+
+Asumamos que, para el momento $k = 0$ los sigma-points coinciden en media con la trayectoria nominal, y representan cierta covarianza,
+
+$
+  sum_i idx(W, i) idx(X_0, i) = x_0, \
+  sum_i idx(W, i) (idx(X_0, i) - μ_0) (idx(X_0, i) - μ_0)^TT = pert(P_0).
+$
+
+Notamos que el punto sigma central necesariamente coincide con la trayectoria nominal en este instante inicial. Es decir, $idx(X_0, 0) = x_0$.
+
+En el paso siguiente tendremos
+
+$
+  sum_i idx(W, i) idx(Y_1, i) = hat(μ_1), \
+  sum_i idx(W, i) (idx(Y_1, i) - hat(μ_1)) (idx(Y_1, i) - hat(μ_1))^TT = hat(P_1).
+$
+
+Definamos
+
+$
+  idx(d_k, i) = idx(Y_k, i) - idx(Y_k, 0),\
+  c_k = sum_i idx(W, i) idx(d_k, i).
+$
+
+Notamos que $idx(Y_1, 0) = x_1$, y por lo tanto,
+
+$
+  sum_i idx(W, i) idx(d_1, i) idx(d_1, i)^TT = hat(S_1)
+$
+
+se trata de una estimación de la matriz $S_1$ derivada anteriormente de forma exacta, ya que se trata del momento de los sigma-points alrededor del central. Además, podemos escribir
+
+$
+  hat(μ_1) = sum_i idx(W, i) idx(Y_1, i) = idx(Y_1, 0) + sum_i idx(W, i) idx(d_1, i) = idx(Y_1, 0) + c_1,
+$
+
+lo que implica
+
+$
+  idx(Y_1, i) - hat(μ_1) = idx(Y_1, i) - idx(Y_1, 0) - c_1 = idx(d_1, i) - c_1,
+$
+
+y por lo tanto
+
+$
+  hat(P_1) = sum_i idx(W, i) (idx(d_1, i) - c_1) (idx(d_1, i) - c_1)^TT = \
+  = sum_i idx(W, i) (idx(d_1, i) idx(d_1, i)^TT - idx(d_1, i) c_1^TT - c_1 idx(d_1, i)^TT + c_1 c_1^TT) = \
+  = hat(S_1) - (sum_i idx(W, i) idx(d_1, i)) c_1^TT - c_1 sum_i idx(W, i) idx(d_1, i)^TT + c_1 c_1^TT = \
+  = hat(S_1) - c_1 c_1^TT - c_1 c_1^TT + c_1 c_1^TT\
+  = hat(S_1) - c_1 c_1^TT.
+$
+
+Podemos apreciar que el método UT estima la covarianza usando los momentos brutos respecto al punto central, con una correción de la media. Estudiemos esta correción para entender el mecanismo por el que esto causa una degradación del método UT.
+
+
+
 
 = El método UT modificado (MUT)
 
