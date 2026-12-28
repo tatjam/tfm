@@ -652,7 +652,7 @@ $
   #figure(
     image("ut/curvature_bias.svg", width: 75%),
     caption: [Bias en la dirección $theta$ .],
-  ) <fig:curvature_term>
+  ) <fig:curvature_bias>
 
   Incluyendo este término junto con $J_k pert(μ_k)$, obtenemos una mejor aproximación de la media,como apreciamos para toda la familia de distribuciones estudiada:
 
@@ -660,7 +660,29 @@ $
   #figure(
     image("ut/linear_step_curvature.svg", width: 75%),
     caption: [Bias en la dirección $theta$ .],
-  ) <fig:curvature_term>
+  ) <fig:linear_step_curvature>
+
+  De igual forma que hemos entendido el término anterior, el término en $idx(S_k, θ θ)$ se puede entender como la proyección sobre el eje $θ$ del elipsoide asociado a $S_k$, y el término
+
+  $
+    (dt u''(θ_k))/2 idx(S_k, θ θ) mat(1; dt ω'(a_(k+1)))
+  $
+
+  se entiende igual que el anterior, si bien ahora afecta directamente a la coordenada $a$, e indirectamente a través a la coordenada $theta$.
+
+  #figure(
+    image("ut/linear_step_u_term.svg", width: 75%),
+    caption: [Bias en la dirección $theta$ .],
+  ) <fig:linear_step_u_term>
+
+
+  Finalmente, podemos dibujar la aproximación de la media hasta segundo orden, que captura muy bien la no linealidad del mapa
+
+
+  #figure(
+    image("ut/linear_step_second_order.svg", width: 75%),
+    caption: [Bias en la dirección $theta$ .],
+  ) <fig:linear_step_second_order>
 
 
 
