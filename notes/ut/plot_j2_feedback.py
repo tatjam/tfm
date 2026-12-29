@@ -30,19 +30,28 @@ def main():
     rows = list(csv.DictReader(source.open()))
 
     fig, axes = plt.subplots(3, 1, figsize=(10, 11), sharex=True)
-    colors = {"UT": "#2166ac", "MUT": "#b2182b", "CL_MUT": "#1b7837"}
+    colors = {
+        "UT": "#2166ac", "MUT": "#b2182b", "CL_MUT": "#1b7837",
+        "NR_UT": "#e66101", "GR_MC": "#7b3294",
+    }
+    labels = {
+        "UT": "sequential UT", "MUT": "sequential MUT",
+        "CL_MUT": "sequential CL-MUT", "NR_UT": "no-resampling UT",
+        "GR_MC": "Gaussian-reset MC",
+    }
 
     ax = axes[0]
-    for method in ("UT", "MUT", "CL_MUT"):
+    for method in ("UT", "MUT", "CL_MUT", "NR_UT", "GR_MC"):
         x, y = series(rows, method, False, "rel_cov_error")
-        ax.semilogy(x, np.maximum(y, 1e-16), color=colors[method],
-                    label=f"sequential {method}")
+        if len(x):
+            ax.semilogy(x, np.maximum(y, 1e-16), color=colors[method],
+                        label=labels[method])
     for method in ("UT", "MUT"):
         x, y = series(rows, method, True, "rel_cov_error")
         ax.semilogy(x, np.maximum(y, 1e-16), "--", color=colors[method],
                     label=f"one-step oracle {method}")
     ax.set_ylabel("scaled covariance error")
-    ax.set_title("J2 propagation: local sigma-point error vs sequential feedback")
+    ax.set_title("J2 propagation: Gaussian projection, sigma points, and feedback")
     ax.grid(True, which="both", alpha=0.25)
     ax.legend(ncol=2)
 

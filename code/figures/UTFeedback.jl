@@ -11,6 +11,10 @@
 # Environment overrides for quick runs:
 #   J2_NMC=500 J2_ORBITS=1 J2_STEPS_PER_ORBIT=4 \
 #   J2_OUTPUT=/tmp/j2_feedback.csv julia --project=code -t12 code/figures/UTFeedback.jl
+#
+# Set J2_CLOSURE=true to add continuous no-resampling UT (NR_UT) and
+# Gaussian-reset Monte Carlo (GR_MC). J2_NGRMC controls the latter's
+# antithetic sample count.
 
 using OrbitalUncertainty
 using OrdinaryDiffEq
@@ -29,6 +33,8 @@ const STEPS_PER_ORBIT = parse(Int, get(ENV, "J2_STEPS_PER_ORBIT", "8"))
 const OUTPUT = get(ENV, "J2_OUTPUT", joinpath(@__DIR__, "../../notes/ut/j2_feedback.csv"))
 const SEED = parse(Int, get(ENV, "J2_SEED", "20261229"))
 const COV_SCALE = parse(Float64, get(ENV, "J2_COV_SCALE", "1.0"))
+const RUN_CLOSURE = parse(Bool, get(ENV, "J2_CLOSURE", "false"))
+const NGRMC = parse(Int, get(ENV, "J2_NGRMC", "4000"))
 
 # alpha=1, beta=0 gives the single-weight UT used in notes/ut.typ:
 #   P_UT = M - c*c',   P_MUT = M = P_UT + c*c'.
@@ -81,8 +87,8 @@ function initial_mee_distribution()
     return μ, Matrix(P), period
 end
 
-"""Continuous trajectories with checkpoint output; no MC resampling."""
-function monte_carlo_truth(samples, times)
+"""Continuous trajectories with checkpoint output; no resampling."""
+function propagate_checkpoints(samples, times)
     n = size(samples, 2)
     kcount = length(times)
     states = Array{Float64}(undef, 6, n, kcount)
@@ -108,7 +114,11 @@ function monte_carlo_truth(samples, times)
             states[:, i, k] = sol.u[k]
         end
     end
+    return states
+end
 
+function sample_moments(states)
+    kcount = size(states, 3)
     μs = Vector{Vector{Float64}}(undef, kcount)
     Ps = Vector{Matrix{Float64}}(undef, kcount)
     for k = 1:kcount
@@ -117,6 +127,47 @@ function monte_carlo_truth(samples, times)
         Ps[k] = Matrix(cov(X; dims = 2))
     end
     return μs, Ps
+end
+
+monte_carlo_truth(samples, times) = sample_moments(propagate_checkpoints(samples, times))
+
+"""UT of the initial Gaussian only, with continuous sigma trajectories."""
+function no_resampling_ut(μ0, P0, times)
+    sigma = SigmaVectors(μ0, P0, ALPHA, KAPPA, BETA; equilibrate = true)
+    states = propagate_checkpoints(Matrix(sigma.χ), times)
+    kcount = length(times)
+    μs = Vector{Vector{Float64}}(undef, kcount)
+    Ps = Vector{Matrix{Float64}}(undef, kcount)
+    Wf = [sigma.W0c; sigma.W[2:end]]
+    for k = 1:kcount
+        X = @view states[:, :, k]
+        μs[k] = Vector(X * sigma.W)
+        dx = X .- μs[k]
+        raw = dx * Diagonal(Wf) * dx'
+        Ps[k] = Matrix(equilibrated_pdm(Symmetric(raw)))
+    end
+    μs[1], Ps[1] = copy(μ0), copy(P0)
+    return μs, Ps
+end
+
+"""One exact-Gaussian-closure step, approximated by antithetic Monte Carlo."""
+function gaussian_mc_step(μ, P, Z, Δt)
+    D, r = equilibrated_sqrt(P)
+    samples = μ .+ (D * r) * Z
+    n = size(samples, 2)
+    endpoints = Matrix{Float64}(undef, 6, n)
+    Threads.@threads for i = 1:n
+        endpoints[:, i] = propagate_orbit(
+            FM,
+            SVector{6,Float64}(samples[:, i]),
+            Δt;
+            reltol = RTOL,
+            abstol = ATOL,
+        )
+    end
+    μend = vec(mean(endpoints; dims = 2))
+    Pend = Matrix(cov(endpoints; dims = 2))
+    return μend, Pend
 end
 
 """Propagate one UT/MUT step. Return mean, covariance and mean correction c."""
@@ -190,7 +241,7 @@ function main()
     times = collect(0.0:Δt:NORBITS*period)
     K = length(times)
 
-    @info "J2 covariance-feedback experiment" NMC NORBITS STEPS_PER_ORBIT COV_SCALE ALPHA KAPPA BETA period Δt OUTPUT
+    @info "J2 covariance-feedback experiment" NMC NGRMC RUN_CLOSURE NORBITS STEPS_PER_ORBIT COV_SCALE ALPHA KAPPA BETA period Δt OUTPUT
     @info "Initial standard deviations (p,f,g,h,k,L)" sqrt.(diag(Pnom))
 
     # Sample in an equilibrated space to avoid a Cholesky dominated by p [m].
@@ -205,7 +256,7 @@ function main()
     @info "Propagating continuous Monte Carlo truth"
     truth_μ, truth_P = monte_carlo_truth(samples, times)
 
-    methods = (:UT, :MUT, :CL_MUT)
+    methods = RUN_CLOSURE ? (:UT, :MUT, :CL_MUT, :NR_UT, :GR_MC) : (:UT, :MUT, :CL_MUT)
     seq_μ = Dict(m => Vector{Vector{Float64}}(undef, K) for m in methods)
     seq_P = Dict(m => Vector{Matrix{Float64}}(undef, K) for m in methods)
     oracle_μ = Dict(m => Vector{Vector{Float64}}(undef, K) for m in (:UT, :MUT))
@@ -222,6 +273,23 @@ function main()
 
     cl = CorrectedLinearGaussian(copy(μ0), copy(P0), copy(μ0), zeros(6))
 
+    Z = nothing
+    if RUN_CLOSURE
+        iseven(NGRMC) || error("J2_NGRMC must be even for antithetic sampling")
+        @info "Propagating continuous, no-resampling UT"
+        seq_μ[:NR_UT], seq_P[:NR_UT] = no_resampling_ut(μ0, P0, times)
+
+        # Antithetic samples have exactly zero standard-space mean. Whiten
+        # them so their sample covariance is exactly I; otherwise reusing a
+        # finite sample slightly changes P at every reset and manufactures
+        # an accumulating covariance error. Common random numbers suppress
+        # reset noise in the subsequent nonlinear quadrature.
+        Zhalf = randn(6, NGRMC ÷ 2)
+        Z = hcat(Zhalf, -Zhalf)
+        Z = cholesky(Symmetric(cov(Z; dims = 2))).L \ Z
+        seq_μ[:GR_MC][1], seq_P[:GR_MC][1] = copy(μ0), copy(P0)
+    end
+
     rows = Vector{NamedTuple}(undef, 0)
     for k = 2:K
         Δtstep = times[k] - times[k-1]
@@ -232,6 +300,13 @@ function main()
         seq_μ[:MUT][k], seq_P[:MUT][k] = μm, Pm
         seq_μ[:CL_MUT][k] = Vector(mean(cl))
         seq_P[:CL_MUT][k] = Matrix(cov(cl))
+
+        if RUN_CLOSURE
+            μg, Pg = gaussian_mc_step(
+                seq_μ[:GR_MC][k-1], seq_P[:GR_MC][k-1], Z, Δtstep,
+            )
+            seq_μ[:GR_MC][k], seq_P[:GR_MC][k] = μg, Pg
+        end
 
         # Independent one-step transforms from the true previous moments.
         for m in (:UT, :MUT)
@@ -304,7 +379,7 @@ function main()
     println("\nFinal-step covariance error (scaled Frobenius norm):")
     for m in methods
         e = covariance_errors(seq_P[m][end], truth_P[end])
-        @printf("  sequential %-6s  %.6f\n", m, e)
+        @printf("  method %-12s  %.6f\n", m, e)
     end
     for m in (:UT, :MUT)
         e = covariance_errors(oracle_P[m][end], truth_P[end])

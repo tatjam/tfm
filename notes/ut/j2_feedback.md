@@ -16,7 +16,8 @@ proof of a general error bound.
 - `Tsit5`, `reltol=abstol=1e-10`.
 - Sequential methods resample four or eight times per nominal orbit. Oracle
   methods restart from the true Monte Carlo mean and covariance at every
-  step, isolating one-step transform error.
+  step. Their local error combines Gaussian projection and sigma-point
+  quadrature; the closure controls below separate those contributions.
 - Main runs use $\alpha=1$, $\kappa=-3$, $\beta=0$. Thus, for the classical
   methods, $P_{\rm UT}=M-cc^T$ and $P_{\rm MUT}=M=P_{\rm UT}+cc^T$.
 - `CL_MUT` is the repository's corrected-linear variant, which keeps the mean
@@ -54,9 +55,10 @@ requires the J2 coupling, rather than being produced by Keplerian phase shear
 alone.
 
 At 100 orbits, sequential UT's final error is about 62 times its one-step
-oracle error. This supports the existence of accumulated covariance feedback.
-It does **not** support the claim that classical MUT or CL-MUT fixes it: both
-are worse in this run. At the final epoch, for example,
+oracle error. This demonstrates accumulation under repeated moment
+projection; the closure controls below identify its dominant source. It does
+**not** support the claim that classical MUT or CL-MUT fixes it: both are
+worse in this run. At the final epoch, for example,
 
 - Monte Carlo: $\sigma_p=234.3$ m, $\sigma_L=0.018718$ rad;
 - UT: $\sigma_p=243.9$ m, $\sigma_L=0.018770$ rad;
@@ -73,6 +75,51 @@ $2.92\times10^{-5}$, MUT $1.17\times10^{-5}$). That regime has a different
 rank-one covariance identity and should not be conflated with the
 single-weight derivation in the notes.
 
+## Closure controls: re-Gaussianization versus UT-specific feedback
+
+Set `J2_CLOSURE=true` to add two controls:
+
+- `NR_UT`: the initial 13 sigma points are propagated continuously, with
+  weighted moments evaluated at checkpoints but never fed back. This removes
+  repeated Gaussian projection and covariance feedback.
+- `GR_MC`: every step starts from a Gaussian with the previous output moments,
+  propagates a large antithetic Monte Carlo cloud, and re-fits a Gaussian.
+  This retains repeated Gaussian projection but removes sigma-point
+  quadrature. The standard-space samples are exactly whitened, so finite
+  sampling does not alter the input mean or covariance at each reset.
+
+Final-step scaled covariance errors:
+
+| Method | 50 orbits | 100 orbits | 100 orbits, 8,000 reset samples |
+|---|---:|---:|---:|
+| Sequential UT | 0.00191 | 0.0592 | 0.0592 |
+| Sequential MUT | 0.00305 | 0.0920 | 0.0920 |
+| No-resampling UT | **0.000081** | **0.000746** | **0.000746** |
+| Gaussian-reset MC | **0.00230** | **0.0649** | **0.0656** |
+
+The Gaussian-reset result is stable when its sample count increases from
+4,000 to 8,000. It reproduces most of sequential UT's long-horizon error,
+whereas no-resampling UT remains nearly two orders of magnitude more
+accurate. Therefore, in this experiment, **repeated re-Gaussianization and
+the loss of higher moments are the dominant failure mechanism**, not
+UT-specific quadrature or the rank-one $cc^T$ term alone. Sequential UT is in
+fact slightly more accurate than the Gaussian-reset Monte Carlo reference.
+
+Covariance feedback remains present in the broad sense: each retained
+Gaussian mean/covariance determines the next input distribution. But the
+narrow term $\mathcal U(\widehat\mu,\widehat P)-\mathcal U(\mu,P)$ cannot be
+identified as the dominant contribution from these data. This also explains
+why MUT does not rescue the propagation: it changes a rank-one covariance
+term while leaving repeated Gaussian projection intact.
+
+Reproduce the principal closure run with:
+
+```sh
+J2_CLOSURE=true J2_NGRMC=4000 J2_ORBITS=100 J2_STEPS_PER_ORBIT=4 \
+J2_OUTPUT=notes/ut/j2_closure_100_orbits.csv \
+julia --project=code -t12 code/figures/UTFeedback.jl
+```
+
 ## Files
 
 - `j2_feedback_100_orbits.csv` and `.svg`: principal J2 experiment.
@@ -80,5 +127,9 @@ single-weight derivation in the notes.
 - `j2_feedback_50_orbits.csv` and `j2_feedback_50_orbits_seed2.csv`: seed check.
 - `j2_feedback.csv`, `j2_feedback_stress.csv`: short-horizon and stress tests.
 - `j2_feedback_small_alpha.csv`: alternative sigma-point scaling.
+- `j2_closure_50_orbits.csv` and `j2_closure_100_orbits.csv`: closure controls.
+- `j2_closure_100_orbits_grmc8000.csv`: Gaussian-reset convergence check.
 
 ![J2 covariance feedback](j2_feedback_100_orbits.svg)
+
+![J2 Gaussian closure controls](j2_closure_100_orbits.svg)
