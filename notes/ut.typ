@@ -699,64 +699,64 @@ $
   &= J_k S_k J_k^TT + J_k expec(pert(x_k) Q_k (pert(x_k))^TT) + expec(Q_k (pert(x_k)) pert(x_k)^TT) J_k^TT + expec(Q_k (pert(x_k)) Q_k (pert(x_k))^TT) + O(norm(pert(x_k))^4).
 $
 
-== El método UT escrito para este sistema
+== Desarrollo de un método tipo unscented para este problema
 
-Conocidas las expresiones exactas (hasta cierto orden) para la media y covarianza, podemos plantear el estudio del método UT para el mismo sistema. Dispondremos de 5 sigma-points, ${idx(X_k, 0), idx(X_k, 1), idx(X_k, 2), idx(X_k, 3), idx(X_k, 4)}$, con sus respectivos pesos $idx(W, i)$, definidos como al principio del documento.
+Conocidas las expresiones exactas (hasta cierto orden) para la media y covarianza, podemos plantear el método UT para el mismo problema. Posteriormente, observaremos el fenómeno de realimentación de la covarianza, y desarrollaremos un método alternativo muy similar a la idea del "Modified Unscented Transform" propuesto en @julierNewMethodNonlinear2000 para evitar este fenómeno.
 
-Asumamos que, para el momento $k = 0$ los sigma-points coinciden en media con la trayectoria nominal, y representan cierta covarianza,
+Dispondremos de 5 sigma-points, ${idx(X_k, 0), idx(X_k, 1), idx(X_k, 2), idx(X_k, 3), idx(X_k, 4)}$, con sus respectivos pesos $idx(W, i)$, construidos idénticamente al procedimiento descrito al principio del documento.
 
-$
-  sum_i idx(W, i) idx(X_0, i) = x_0, \
-  sum_i idx(W, i) (idx(X_0, i) - μ_0) (idx(X_0, i) - μ_0)^TT = pert(P_0).
-$
-
-Notamos que el punto sigma central necesariamente coincide con la trayectoria nominal en este instante inicial. Es decir, $idx(X_0, 0) = x_0$.
-
-En el paso siguiente tendremos
+Asumamos que, para el instante $k$ los sigma-points tienen por media $hat(μ_k)$, y representan cierta covarianza $hat(P_k)$, ambas derivadas de la variable aleatoria $x_k + pert(x_k)$ con la que trabajamos en la sección anterior,
 
 $
-  sum_i idx(W, i) idx(Y_1, i) = hat(μ_1), \
-  sum_i idx(W, i) (idx(Y_1, i) - hat(μ_1)) (idx(Y_1, i) - hat(μ_1))^TT = hat(P_1).
+  hat(μ_k) = sum_i idx(W, i) idx(X_k, i) = x_k + expec(pert(x_k)) = x_k + pert(μ_k), \
+  hat(P_k) = sum_i idx(W, i) (idx(X_k, i) - hat(μ_k)) (idx(X_k, i) - hat(μ_k))^TT = pert(P_k).
 $
 
-Definamos
+En el paso siguiente tendremos los sigma-points propagados $idx(Y_(k+1), i)$, y definimos
+
+$
+  sum_i idx(W, i) idx(Y_(k+1), i) = hat(μ_(k+1)), \
+  sum_i idx(W, i) (idx(Y_(k+1), i) - hat(μ_(k+1))) (idx(Y_(k+1), i) - hat(μ_(k+1)))^TT = hat(P_(k+1)).
+$
+
+Definamos, para todo $k$,
 
 $
   idx(d_k, i) = idx(Y_k, i) - idx(Y_k, 0),\
   c_k = sum_i idx(W, i) idx(d_k, i).
 $
 
-Notamos que $idx(Y_1, 0) = x_1$, y por lo tanto,
+Para los sigma-points propagados, $idx(Y_(k+1), 0) = F(hat(μ_k))$, y definimos
 
 $
-  sum_i idx(W, i) idx(d_1, i) idx(d_1, i)^TT = hat(S_1)
+  sum_i idx(W, i) idx(d_(k+1), i) idx(d_(k+1), i)^TT = hat(M_(k+1))
 $
 
-se trata de una estimación de la matriz $S_1$ derivada anteriormente de forma exacta, ya que se trata del momento de los sigma-points alrededor del central. Además, podemos escribir
+que se trata del momento de los sigma-points alrededor del central.
 
 $
-  hat(μ_1) = sum_i idx(W, i) idx(Y_1, i) = idx(Y_1, 0) + sum_i idx(W, i) idx(d_1, i) = idx(Y_1, 0) + c_1,
+  hat(μ_(k+1)) = sum_i idx(W, i) idx(Y_(k+1), i) = idx(Y_(k+1), 0) + sum_i idx(W, i) idx(d_(k+1), i) = idx(Y_(k+1), 0) + c_(k+1),
 $
 
 lo que implica
 
 $
-  idx(Y_1, i) - hat(μ_1) = idx(Y_1, i) - idx(Y_1, 0) - c_1 = idx(d_1, i) - c_1,
+  idx(Y_(k+1), i) - hat(μ_(k+1)) = idx(Y_(k+1), i) - idx(Y_(k+1), 0) - c_(k+1) = idx(d_(k+1), i) - c_(k+1),
 $
 
 y por lo tanto
 
 $
-  hat(P_1) = sum_i idx(W, i) (idx(d_1, i) - c_1) (idx(d_1, i) - c_1)^TT = \
-  = sum_i idx(W, i) (idx(d_1, i) idx(d_1, i)^TT - idx(d_1, i) c_1^TT - c_1 idx(d_1, i)^TT + c_1 c_1^TT) = \
-  = hat(S_1) - (sum_i idx(W, i) idx(d_1, i)) c_1^TT - c_1 sum_i idx(W, i) idx(d_1, i)^TT + c_1 c_1^TT = \
-  = hat(S_1) - c_1 c_1^TT - c_1 c_1^TT + c_1 c_1^TT\
-  = hat(S_1) - c_1 c_1^TT.
+  hat(P_(k+1)) = sum_i idx(W, i) (idx(d_(k+1), i) - c_(k+1)) (idx(d_(k+1), i) - c_(k+1))^TT = \
+  = sum_i idx(W, i) (idx(d_(k+1), i) idx(d_(k+1), i)^TT - idx(d_(k+1), i) c_(k+1)^TT - c_(k+1) idx(d_(k+1), i)^TT + c_(k+1) c_(k+1)^TT) = \
+  = hat(M_(k+1)) - (sum_i idx(W, i) idx(d_(k+1), i)) c_(k+1)^TT - c_(k+1) sum_i idx(W, i) idx(d_(k+1), i)^TT + c_(k+1) c_(k+1)^TT = \
+  = hat(M_(k+1)) - c_(k+1) c_(k+1)^TT - c_(k+1) c_(k+1)^TT + c_(k+1) c_(k+1)^TT\
+  = hat(M_(k+1)) - c_(k+1) c_(k+1)^TT.
 $
 
-Podemos apreciar que el método UT estima la covarianza usando los momentos brutos respecto al punto central, con una correción de la media. Estudiemos esta correción para entender el mecanismo por el que esto causa una degradación del método UT.
+Podemos apreciar que el método UT estima la covarianza usando los momentos brutos respecto al punto central, con una corrección de la media. Estudiemos esta corrección para entender el mecanismo por el que esto causa una degradación del método UT.
 
-
+== Mecanismo de realimentación de la covarianza
 
 
 = El método UT modificado (MUT)
