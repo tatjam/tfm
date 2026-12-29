@@ -8,10 +8,11 @@
   gray.lighten(50%),
 )
 
-#let theorem = thmbox("theorem", "Theorem", fill: rgb("#eeffee"))
+#let theorem = thmbox("theorem", "Teorema", fill: rgb("#eeffee"))
+
 #let corollary = thmplain(
   "corollary",
-  "Corollary",
+  "Corolario",
   base: "theorem",
   titlefmt: strong,
 )
@@ -25,7 +26,19 @@
   ),
 )
 
-#let proof = thmproof("proof", "Proof")
+#let proof = thmproof("proof", "Demostración")
 
 
 #let comp = math.class("binary", scale(70%, $circle$))
+
+#let expec(body) = $#math.op($bb(E)$) lr([#body])$
+#let econd(var, cond) = $#math.op($bb(E)$)lr([#var|#cond])$
+
+#let cov = math.op("Cov")
+#let iid = math.op("i.i.d.")
+
+#let gauss = math.op($cal(N)$)
+
+#let D = math.upright("D")
+
+#let idx(elem, i) = $elem^((#i))$
