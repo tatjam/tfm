@@ -5,3 +5,6 @@ __pycache__
 *.pkl
 *.jld2
 *.h5
+*.h5.partial
+*.log
+*.bup
