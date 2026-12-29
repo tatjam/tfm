@@ -756,7 +756,47 @@ $
 
 Podemos apreciar que el método UT estima la covarianza usando los momentos brutos respecto al punto central, con una corrección de la media. Estudiemos esta corrección para entender el mecanismo por el que esto causa una degradación del método UT.
 
+Para ello, definamos
+
+$
+  idx(η_k, i) = idx(X_k, i) - idx(X_k, 0) = idx(X_k, i) - hat(μ_k),
+$
+
+que por construcción satisface $sum_i idx(W, i) idx(η_k, i) = 0$ y $sum_i idx(W, i) idx(η_k, i) idx(η_k, i)^TT = hat(P_k)$.
+
+Recordando la expansión de Taylor de la sección anterior, podemos escribir
+
+$
+  F(idx(X_k, 0) + idx(η_k, i)) - F(idx(X_k, 0)) = J_k idx(η_k, i) + Q_k (idx(η_k, i)) + O(norm(idx(η_k, i))^3),
+$
+
+evaluando todas las derivadas en el punto central $idx(X_k, 0)$. El lado de la izquierda es precisamente $idx(d_(k+1), i)$, luego
+
+$
+  c_(k+1) = sum_i idx(W, i) (J_k idx(η_k, i) + Q_k (idx(η_k, i)) + O(norm(idx(η_k, i))^3)).
+$
+
+Tras simplificar los términos lineales con $sum_i idx(W, i) idx(η_k, i) = 0$,
+
+$
+  c_(k+1) = sum_i idx(W, i) Q_k (idx(η_k, i)) + O(norm(η)^3).
+$
+
+que es el término no lineal en la actualización de la media de la sección anterior, pero calculados con una suma discreta. Por lo tanto $c_(k+1)$ es una aproximación numérica de la actualización no lineal exacta obtenida anteriormente.
+
+Por el mismo argumento,
+
+$
+  hat(M_(k+1)) & = sum_i idx(W, i) idx(d_(k+1), i) idx(d_(k+1), i)^TT = \
+  & = J_k hat(P_k) J_k^TT \
+  & + J_k sum_i idx(W, i) idx(η_k, i) Q_k (idx(η_k, i))^TT \
+  & + sum_i idx(W, i) Q_k (idx(η_k, i)) idx(η_k, i)^TT J_k^TT \
+  & + sum_i idx(W, i) Q_k (idx(η_k, i)) Q_k (idx(η_k, i))^TT + O(norm(η_k)^4).
+$
+
 == Mecanismo de realimentación de la covarianza
+
+
 
 
 = El método UT modificado (MUT)
