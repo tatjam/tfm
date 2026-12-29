@@ -81,3 +81,19 @@ end
 
     end
 end
+
+@testset "Corrected-linear UT on a quadratic map" begin
+    μ = [0.2]
+    P = fill(0.04, 1, 1)
+    Δt = 0.1
+    dist = run_ut_cl((v, dt) -> v .+ dt .* v .^ 2, μ, P, Δt; α = 1.0, κ = 2.0, β = 0.0)
+
+    # In one dimension with L+λ=3, the sigma points match E[η⁴]=3P².
+    # The corrected-linear covariance is the raw moment about f(μ),
+    # M = (1+2Δt μ)²P + 3Δt²P², while its mean retains c=Δt P.
+    expected_M = (1 + 2Δt * μ[1])^2 * P[1] + 3Δt^2 * P[1]^2
+    expected_μ = μ[1] + Δt * (μ[1]^2 + P[1])
+    @test cov(dist)[1] ≈ expected_M
+    @test mean(dist)[1] ≈ expected_μ
+    @test mean(dist) ≈ dist.μ_lin + dist.C
+end

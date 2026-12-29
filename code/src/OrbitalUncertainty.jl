@@ -38,7 +38,7 @@ export equilibrated_pdm, equilibrated_sqrt, nearest_pd_matrix
 include("propagators/UT.jl")
 export SigmaVectors, ut_propagate, run_ut
 
-include("propagators/CL.jl")
+include("propagators/MUT.jl")
 export CorrectedLinearGaussian, ut_cl_propagate, run_ut_cl
 
 include("propagators/STM.jl")

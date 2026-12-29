@@ -92,7 +92,7 @@ function ut_cl_propagate(
     C_end = (endpoints[N+1] - μ_lin_end) + c
 
     dx = reduce(hcat, endpoints[1:N]) .- μ_lin_end
-    Wf = [sigma.W0c; sigma.Wc[2:end]]
+    Wf = [sigma.W0c; sigma.W[2:end]]
     P_end = equilibrate ? equilibrated_pdm(dx * Diagonal(Wf) * dx') :
         nearest_pd_matrix(dx * Diagonal(Wf) * dx')
 
