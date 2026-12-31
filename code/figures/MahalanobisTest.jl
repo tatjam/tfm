@@ -263,7 +263,7 @@ function run_comparison(
     P₀_kepler = cov(starting_dist_kep)
 
     # Initial GVM (curvature Γ = 0) shared by all propagated GVM variants
-    gvm0 = moment_match(starting_dist_kep, L_COORD)
+    gvm0 = initial_gvm_distribution(case_i, cov_i; drag = DRAG_LOGβ_MEAN !== nothing)
 
     ts = Δt:Δt:t1
     nsteps = length(ts)

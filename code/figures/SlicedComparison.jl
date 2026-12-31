@@ -265,7 +265,7 @@ function main()
     # Starting distributions
     starting_eucl = with_drag(MvNormal(μ_eucl, Matrix(Σ_eucl)))
     starting_mee = with_drag(initial_mee_distribution(case_i, cov_i); mee = true)
-    gvm0 = moment_match(starting_mee, L_COORD)
+    gvm0 = initial_gvm_distribution(case_i, cov_i; drag = DRAG)
 
     # Ground truth MC, plus an independent replica as noise floor
     rng_truth = MersenneTwister(MASTER_SEED)

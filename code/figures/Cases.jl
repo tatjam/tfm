@@ -70,6 +70,27 @@ function _parse_json_matrix(rows)
     return permutedims(reduce(hcat, [Float64.(row) for row in rows]))
 end
 
+# Serialize matrices row-major in JSON: JSON.print emits Julia matrices column
+# by column as nested arrays, so transpose on the way out and back in.
+_gvm_to_dict(g::GaussVonMises) = Dict(
+    "mu" => collect(g.μ),
+    "alpha" => g.α,
+    "beta" => collect(g.β),
+    "gamma" => permutedims(Matrix(g.Γ)),
+    "kappa" => g.κ,
+    "A" => permutedims(Matrix(g.A)),
+)
+
+function _parse_gvm(entry)
+    μ = Float64.(entry["mu"])
+    α = Float64(entry["alpha"])
+    β = Float64.(entry["beta"])
+    Γ = _parse_json_matrix(entry["gamma"])
+    κ = Float64(entry["kappa"])
+    A = _parse_json_matrix(entry["A"])
+    return GaussVonMises(μ, α, β, Symmetric(Γ), κ; A = LowerTriangular(A))
+end
+
 const _INITIAL_MEE_DATA = get(CASES_DATA, "initial_mee", nothing)
 const CASES_INITIAL_MEE_MEAN = _INITIAL_MEE_DATA === nothing ? nothing : [
     [Float64.(entry["mean"]) for entry in row] for
@@ -83,6 +104,12 @@ const CASES_INITIAL_MEE_COV = _INITIAL_MEE_DATA === nothing ? nothing : [
     [_parse_json_matrix(entry["covariance"]) for entry in row] for
     row in _INITIAL_MEE_DATA["moments"]
 ]
+const CASES_INITIAL_GVM = _INITIAL_MEE_DATA === nothing ? nothing : [
+    [
+        haskey(entry, "gvm") ? _parse_gvm(entry["gvm"]) : nothing for
+        entry in row
+    ] for row in _INITIAL_MEE_DATA["moments"]
+]
 
 # Cached initial MEE Gaussian from Monte-Carlo moment matching of the
 # Euclidean -> MEE pushforward. The raw covariance is clamped in scaled space
@@ -95,6 +122,37 @@ function initial_mee_distribution(case_i::Integer, cov_i::Integer)
     μ = CASES_INITIAL_MEE_MEAN[case_i][cov_i]
     P = CASES_INITIAL_MEE_COV[case_i][cov_i]
     return MvNormal(μ, Matrix(equilibrated_pdm(P)))
+end
+
+# Precomputed initial GVM from moment_match(initial_mee_distribution(...), 6).
+# For drag states, extend the Euclidean block with the independent log-beta
+# coordinate inserted before the angular coordinate L.
+function initial_gvm_distribution(case_i::Integer, cov_i::Integer; drag = false)
+    CASES_INITIAL_GVM === nothing && error(
+        "cases.json has no initial GVM data; run regenerate_initial_mee!()",
+    )
+    g = CASES_INITIAL_GVM[case_i][cov_i]
+    g === nothing && error(
+        "cases.json is missing GVM data; run regenerate_initial_mee!()",
+    )
+    drag || return g
+
+    n = length(g.μ)
+    A_ext = zeros(n + 1, n + 1)
+    A_ext[1:n, 1:n] .= Matrix(g.A)
+    A_ext[n + 1, n + 1] = sqrt(CASES_DRAG_LOG_BETA_VAR)
+    Γ_ext = zeros(n + 1, n + 1)
+    Γ_ext[1:n, 1:n] .= Matrix(g.Γ)
+    μ_ext = vcat(collect(g.μ), CASES_DRAG_LOG_BETA_MEAN)
+    β_ext = vcat(collect(g.β), 0.0)
+    return GaussVonMises(
+        μ_ext,
+        g.α,
+        β_ext,
+        Symmetric(Γ_ext),
+        g.κ;
+        A = LowerTriangular(A_ext),
+    )
 end
 
 const CASES_MC_SAMPLES = 10_000_000
@@ -173,11 +231,18 @@ function regenerate_initial_mee!(
     end
     moments = [
         [
-            Dict(
-                "seed" => seed + (case_i - 1) * nmats + cov_i,
-                "mean" => results[(case_i - 1) * nmats + cov_i][1],
-                "covariance" => results[(case_i - 1) * nmats + cov_i][2],
-            ) for cov_i = 1:nmats
+            begin
+                idx = (case_i - 1) * nmats + cov_i
+                μ, P = results[idx]
+                dist = MvNormal(μ, Matrix(equilibrated_pdm(P)))
+                g = moment_match(dist, 6)
+                Dict(
+                    "seed" => seed + idx,
+                    "mean" => μ,
+                    "covariance" => P,
+                    "gvm" => _gvm_to_dict(g),
+                )
+            end for cov_i = 1:nmats
         ] for case_i = 1:ncases
     ]
     data["initial_mee"] = Dict(
