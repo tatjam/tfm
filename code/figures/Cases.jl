@@ -75,6 +75,10 @@ const CASES_INITIAL_MEE_MEAN = _INITIAL_MEE_DATA === nothing ? nothing : [
     [Float64.(entry["mean"]) for entry in row] for
     row in _INITIAL_MEE_DATA["moments"]
 ]
+const CASES_INITIAL_MEE_SEEDS = _INITIAL_MEE_DATA === nothing ? nothing : [
+    [Int(entry["seed"]) for entry in row] for
+    row in _INITIAL_MEE_DATA["moments"]
+]
 const CASES_INITIAL_MEE_COV = _INITIAL_MEE_DATA === nothing ? nothing : [
     [_parse_json_matrix(entry["covariance"]) for entry in row] for
     row in _INITIAL_MEE_DATA["moments"]
@@ -170,6 +174,7 @@ function regenerate_initial_mee!(
     moments = [
         [
             Dict(
+                "seed" => seed + (case_i - 1) * nmats + cov_i,
                 "mean" => results[(case_i - 1) * nmats + cov_i][1],
                 "covariance" => results[(case_i - 1) * nmats + cov_i][2],
             ) for cov_i = 1:nmats
