@@ -82,9 +82,21 @@
 
 #include "cases.typ"
 
-== Comparación por distancia de Mahalanobis
+== Distribución de partida en MEE
 
-== Comparación por distancia de Wasserstein
+#include "mee_dist.typ"
+
+== Comparación euclídea por distancia de Mahalanobis
+
+#include "mahalanobis.typ"
+
+== Comparación por distancia de Mahalanobis-Von Mises
+
+#include "mahalanobis_vm.typ"
+
+== Comparación euclídea por distancia de Wasserstein
+
+#include "wasserstein.typ"
 
 = Resultados
 

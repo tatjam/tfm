@@ -389,10 +389,18 @@ Cell[BoxData[
 Cell[CellGroupData[{
 
 Cell[BoxData[
- RowBox[{"comb", "=",
+ RowBox[{"comb1", "=",
   RowBox[{"GraphicsRow", "[",
    RowBox[{"{",
     RowBox[{"fig2", ",", "link", ",", "fig1"}], "}"}], "]"}]}]], "Input"]
+}]],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{"Export", "[",
+  RowBox[{"\"\<~/Documents/Uni/TFM/writeup/img/statistics/naive_mahalanobis.\
+png\>\"", ",", "comb1"}], "]"}]], "Input"]
 }]]
 }]],
 
@@ -710,10 +718,18 @@ Cell[BoxData[
 Cell[CellGroupData[{
 
 Cell[BoxData[
- RowBox[{"comb", "=",
+ RowBox[{"comb2", "=",
   RowBox[{"GraphicsRow", "[",
    RowBox[{"{",
     RowBox[{"fig2t", ",", "link", ",", "fig1t"}], "}"}], "]"}]}]], "Input"]
+}]],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{"Export", "[",
+  RowBox[{"\"\<~/Documents/Uni/TFM/writeup/img/statistics/wrapped_mahalanobis.\
+png\>\"", ",", "comb2"}], "]"}]], "Input"]
 }]]
 }]],
 
