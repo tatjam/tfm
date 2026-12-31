@@ -9,12 +9,12 @@
     "r0": 6771000.0,
     "H": 80000.0,
     "log_beta_mean": 1.6094379124341003,
-    "log_beta_var": 0.09
+    "log_beta_var": 0.2
   },
   "orbits": [
     {
       "name": "LEO",
-      "description": "Órbita LEO prácticamente circular.",
+      "description": "Órbita LEO prácticamente circular",
       "mee": [
         6878000.0,
         0.001,
@@ -26,7 +26,7 @@
     },
     {
       "name": "Perigeo",
-      "description": "Órbita Molniya en su perigeo.",
+      "description": "Órbita Molniya en su perigeo",
       "mee": [
         12028000.0,
         0.0,
@@ -38,7 +38,7 @@
     },
     {
       "name": "Apogeo",
-      "description": "Órbita Molniya en su apogeo.",
+      "description": "Órbita Molniya en su apogeo",
       "mee": [
         12028000.0,
         0.0,
@@ -51,7 +51,7 @@
   ],
   "covariances": [
     {
-      "description": "GPS-like isotropic case, at LEO ≈ 20 m and 0.02 m/s.",
+      "description": "Un caso de medición on-board con GPS, isotrópico y preciso",
       "matrix": [
         [
           8.16e-12,
@@ -104,7 +104,7 @@
       ]
     },
     {
-      "description": "Ground observation with moderate along-track uncertainty and T-v_r and R-v_t correlation.",
+      "description": "Un caso de medición desde tierra con mayor error along-track",
       "matrix": [
         [
           1e-10,
@@ -157,7 +157,7 @@
       ]
     },
     {
-      "description": "Ground observation with higher along-track uncertainty and T-v_r and R-v_t correlation.",
+      "description": "Un caso con acoplamiento de incertidumbres y error más elevado",
       "matrix": [
         [
           1e-08,

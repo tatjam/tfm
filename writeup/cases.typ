@@ -27,8 +27,7 @@
 
 Con el fin de evitar sobre-ajustar el método a un caso de estudio particular, estudiaremos tres casos con cierto realismo:
 
-- Una órbita LEO prácticamente circular.
-- Una órbita Molniya, en su perigeo y apogeo.
+#list(..orbits.map(o => [#o.description (#o.name).]))
 
 Tenemos los siguientes elementos MEE:
 
@@ -69,15 +68,14 @@ $
 $
 
 Los casos buscan representar, respectivamente:
-- Un caso de medición on-board con GPS, isotrópico y preciso
-- Un caso de medición desde tierra con mayor error along-track
-- Un caso con acoplamiento de incertidumbres y error más elevado
+
+#list(..cases.covariances.map(o => o.description))
 
 #text(red)[TODO: Visualización]
 
-En cualquier caso, el cuerpo central es la Tierra, asumiendo la constante gravitacional $mu = #fmt(cases.constants.mu)^"m"^3 "/s"^2$ y con única perturbación $J_2 = #fmt(cases.constants.j2)$. Consideraremos también la perturbación del rozamiento
+En cualquier caso, el cuerpo central es la Tierra, asumiendo la constante gravitacional $mu = #fmt(cases.constants.mu) med "m"^3 "/s"^2$ y con perturbación gravitacional $J_2 = #fmt(cases.constants.j2)$.
 
-Para los casos con rozamiento utilizaremos el modelo de atmósfera exponencial con densidad $rho(r) = rho_0 exp(-(r - r_0) / H)$ y coeficiente balístico $beta$, almacenando $log beta$ como variable de estado. Los parámetros del caso son:
+Para los casos con rozamiento utilizaremos el modelo de atmósfera exponencial con densidad $rho(r) = rho_0 exp(-(r - r_0) / H)$ y coeficiente balístico $beta$, almacenando $log beta$ como variable de estado de forma que la distribución de $e^log(beta)$ no tenga masa negativa. Los parámetros del caso son muy exagerados, representando un momento de enorme actividad solar junto con un cuerpo con coeficiente balístico muy reducido. El objetivo es que el efecto sea apreciable en relativamente poco tiempo. Los parámetros son:
 
 #align(
   center,
