@@ -31,21 +31,23 @@ Con el fin de evitar sobre-ajustar el método a un caso de estudio particular, e
 
 Tenemos los siguientes elementos MEE:
 
-#align(
-  center,
-  table(
-    columns: (auto, auto, auto, auto),
-    inset: 10pt,
-    align: horizon,
-    table.header([*Coord.*], ..orbits.map(o => [*#o.name*])),
-    [p (km)], ..orbits.map(o => fmt(o.mee.at(0) / 1000)),
-    [f], ..orbits.map(o => fmt(o.mee.at(1))),
-    [g], ..orbits.map(o => fmt(o.mee.at(2))),
-    [h], ..orbits.map(o => fmt(o.mee.at(3))),
-    [k], ..orbits.map(o => fmt(o.mee.at(4))),
-    [L (rad)], ..orbits.map(o => fmt(o.mee.at(5))),
-  ),
-)
+#{
+  align(
+    center,
+    table(
+      columns: (auto, auto, auto, auto),
+      inset: 5pt,
+      align: horizon,
+      table.header([*Coord.*], ..orbits.map(o => [*#o.name*])),
+      [p (km)], ..orbits.map(o => fmt(o.mee.at(0) / 1000)),
+      [f], ..orbits.map(o => fmt(o.mee.at(1))),
+      [g], ..orbits.map(o => fmt(o.mee.at(2))),
+      [h], ..orbits.map(o => fmt(o.mee.at(3))),
+      [k], ..orbits.map(o => fmt(o.mee.at(4))),
+      [L (rad)], ..orbits.map(o => fmt(o.mee.at(5))),
+    ),
+  )
+}
 
 En cuanto a las incertidumbres, consideraremos a su vez tres casos. Con el fin de evitar repetirnos excesivamente, escribiremos estos casos en coordenadas RTN escaladas por el radio y velocidad orbital del punto de estudio, tal que
 
@@ -56,22 +58,15 @@ $
 siendo $R$ la matriz que lleva de ejes RTN a inerciales, $overline(Sigma)$ las matrices de la tabla que sigue y $S = diag(r, r, r, sqrt(mu / r), sqrt(mu / r), sqrt(mu / r))$ es la matriz de escala de cada caso de estudio. Por lo tanto, solo es necesario escribir tres matrices, que se pueden llevar fácilmente a cada caso de estudio. Tenemos:
 
 $
-  overline(Sigma)_1 = lr((#cov-matrix(0))),
+  overline(Sigma)_1 & = script(lr((#cov-matrix(0)))), \
+  overline(Sigma)_2 & = script(lr((#cov-matrix(1)))), \
+  overline(Sigma)_3 & = script(lr((#cov-matrix(2)))).
 $
 
-$
-  overline(Sigma)_2 = lr((#cov-matrix(1))),
-$
-
-$
-  overline(Sigma)_3 = lr((#cov-matrix(2))).
-$
-
-Los casos buscan representar, respectivamente:
-
-#list(..cases.covariances.map(o => o.description))
-
-#pagebreak(weak: true)
+#box[
+  Los casos buscan representar, respectivamente:
+  #list(..cases.covariances.map(o => o.description))
+]
 
 #let case-figure(i, j) = image(
   "img/orbitaluncertainty/case_" + str(i) + "_" + str(j) + ".pdf",
@@ -88,8 +83,6 @@ Los casos buscan representar, respectivamente:
   caption: [Elipsoides de posición inicial y tras 10 minutos para cada caso orbital (filas: LEO, perigeo y apogeo) y cada matriz de covarianza (columnas 1, 2 y 3).],
 )
 
-#pagebreak(weak: true)
-
 En cualquier caso, el cuerpo central es la Tierra, asumiendo la constante gravitacional $mu = #fmt(cases.constants.mu) med "m"^3 "/s"^2$ y con perturbación gravitacional $J_2 = #fmt(cases.constants.j2)$.
 
 Para los casos con rozamiento utilizaremos el modelo de atmósfera exponencial con densidad $rho(r) = rho_0 exp(-(r - r_0) / H)$ y coeficiente balístico $beta$, almacenando $log beta$ como variable de estado de forma que la distribución de $e^log(beta)$ no tenga masa negativa. Los parámetros del caso son muy exagerados, representando un momento de enorme actividad solar junto con un cuerpo con coeficiente balístico muy reducido. El objetivo es que el efecto sea apreciable en relativamente poco tiempo. Los parámetros son:
@@ -98,7 +91,7 @@ Para los casos con rozamiento utilizaremos el modelo de atmósfera exponencial c
   center,
   table(
     columns: (auto, auto),
-    inset: 10pt,
+    inset: 7pt,
     align: horizon,
     table.header([*Parámetro*], [*Valor*]),
     [$rho_0$ (kg/m³)], fmt(cases.drag.rho0),
@@ -123,7 +116,7 @@ Por otra parte, el método GVM parte de una distribución Gauss-Von Mises. En es
   center,
   table(
     columns: (auto, auto, auto, auto),
-    inset: 10pt,
+    inset: 5pt,
     align: horizon,
     table.header([*Caso*], [*Matriz 1*], [*Matriz 2*], [*Matriz 3*]),
     [LEO], [1], [1], [1],
