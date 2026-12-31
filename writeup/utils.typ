@@ -1,3 +1,7 @@
+// Copyright (C) 2026 José Antonio Mayo García
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#import "@preview/physica:0.9.8": *
 #import "@preview/frame-it:1.2.0": *
 #import "@preview/ctheorems:1.1.3": *
 
@@ -38,8 +42,12 @@
 #let iid = math.op("i.i.d.")
 
 #let gauss = math.op($cal(N)$)
+#let gvm = math.op($cal("GVM")$)
 
 #let D = math.upright("D")
+
+#let mahal(pt, dist) = $d_M (#pt, #dist)$
+#let mahalvm(pt, dist) = $d_(M V M) (#pt, #dist)$
 
 #let idx(elem, i) = $elem^((#i))$
 
