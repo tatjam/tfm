@@ -7,7 +7,7 @@
 #let fmt(v) = {
   if v == 0 {
     "0"
-  } else if calc.fract(v) == 0 and calc.abs(v) >= 1 {
+  } else if calc.fract(v) == 0 and calc.abs(v) >= 1 and calc.abs(v) < 1e7 {
     str(v)
   } else {
     repr(v)
@@ -54,18 +54,18 @@ $
   Sigma = R S med overline(Sigma) med S^TT R^TT
 $
 
-siendo $R$ la matriz que lleva de ejes RTN a inerciales, $overline(Sigma)$ las matrices de la tabla que sigue y $S = diag(r, r, r, sqrt(mu / r), sqrt(mu / r), sqrt(mu / r))$ es la matriz de escala de cada caso de estudio.
-
-Tenemos entonces
+siendo $R$ la matriz que lleva de ejes RTN a inerciales, $overline(Sigma)$ las matrices de la tabla que sigue y $S = diag(r, r, r, sqrt(mu / r), sqrt(mu / r), sqrt(mu / r))$ es la matriz de escala de cada caso de estudio. Por lo tanto, solo es necesario escribir tres matrices, que se pueden llevar fácilmente a cada caso de estudio. Tenemos:
 
 $
-  overline(Sigma)_1 = lr((#cov-matrix(0)))
+  overline(Sigma)_1 = lr((#cov-matrix(0))),
 $
+
 $
-  overline(Sigma)_2 = lr((#cov-matrix(1)))
+  overline(Sigma)_2 = lr((#cov-matrix(1))),
 $
+
 $
-  overline(Sigma)_3 = lr((#cov-matrix(2)))
+  overline(Sigma)_3 = lr((#cov-matrix(2))).
 $
 
 Los casos buscan representar, respectivamente:
@@ -73,10 +73,26 @@ Los casos buscan representar, respectivamente:
 - Un caso de medición desde tierra con mayor error along-track
 - Un caso con acoplamiento de incertidumbres y error más elevado
 
-
 #text(red)[TODO: Visualización]
 
 En cualquier caso, el cuerpo central es la Tierra, asumiendo la constante gravitacional $mu = #fmt(cases.constants.mu)^"m"^3 "/s"^2$ y con única perturbación $J_2 = #fmt(cases.constants.j2)$. Consideraremos también la perturbación del rozamiento
+
+Para los casos con rozamiento utilizaremos el modelo de atmósfera exponencial con densidad $rho(r) = rho_0 exp(-(r - r_0) / H)$ y coeficiente balístico $beta$, almacenando $log beta$ como variable de estado. Los parámetros del caso son:
+
+#align(
+  center,
+  table(
+    columns: (auto, auto),
+    inset: 10pt,
+    align: horizon,
+    table.header([*Parámetro*], [*Valor*]),
+    [$rho_0$ (kg/m³)], fmt(cases.drag.rho0),
+    [$r_0$ (m)], fmt(cases.drag.r0),
+    [$H$ (m)], fmt(cases.drag.H),
+    [$mu_(log beta)$], fmt(cases.drag.log_beta_mean),
+    [$sigma^2_(log beta)$], fmt(cases.drag.log_beta_var),
+  ),
+)
 
 === Distribución de partida en MEE
 

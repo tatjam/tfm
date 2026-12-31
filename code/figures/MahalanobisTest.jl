@@ -21,11 +21,11 @@ const NSAMPLES_MC_MAPPING = 100_000
 
 # nothing = disable drag
 # const DRAG_LOGβ_MEAN = nothing
-const DRAG_LOGβ_MEAN = log(5.0)
-const DRAG_LOGβ_VAR = 0.09
-const DRAG_ρ₀ = 1e-10  # kg/m³
-const DRAG_r₀ = 6771e3 # m
-const DRAG_H = 8e4     # m
+const DRAG_LOGβ_MEAN = CASES_DRAG_LOG_BETA_MEAN
+const DRAG_LOGβ_VAR = CASES_DRAG_LOG_BETA_VAR
+const DRAG_ρ₀ = CASES_DRAG_RHO0  # kg/m³
+const DRAG_r₀ = CASES_DRAG_R0   # m
+const DRAG_H = CASES_DRAG_H     # m
 
 const L_STATE = DRAG_LOGβ_MEAN === nothing ? 6 : 7
 # The angular coordinate is the last element of the state either way

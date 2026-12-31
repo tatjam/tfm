@@ -20,6 +20,13 @@ const CASES_J2 = Float64(CASES_DATA["constants"]["j2"])
 @assert CASES_MU == GM_EARTH "cases.json mu=$(CASES_MU) != GM_EARTH=$(GM_EARTH)"
 @assert CASES_J2 == EGM_1996_J2 "cases.json j2=$(CASES_J2) != EGM_1996_J2=$(EGM_1996_J2)"
 
+# Drag case: exponential atmosphere and lognormal ballistic coefficient
+const CASES_DRAG_RHO0 = Float64(CASES_DATA["drag"]["rho0"])
+const CASES_DRAG_R0 = Float64(CASES_DATA["drag"]["r0"])
+const CASES_DRAG_H = Float64(CASES_DATA["drag"]["H"])
+const CASES_DRAG_LOG_BETA_MEAN = Float64(CASES_DATA["drag"]["log_beta_mean"])
+const CASES_DRAG_LOG_BETA_VAR = Float64(CASES_DATA["drag"]["log_beta_var"])
+
 # Mean MEE elements [p, f, g, h, k, L] for each orbit case
 const CASES_MEAN_MEE = [
     Float64.(orbit["mee"]) for orbit in CASES_DATA["orbits"]

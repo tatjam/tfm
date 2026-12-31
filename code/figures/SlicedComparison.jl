@@ -45,8 +45,8 @@ include("Cases.jl")
 # Same convention as MahalanobisTest.jl: the extra log-beta dimension is last in
 # Euclidean coordinates and inserted before the angular element in MEE ones.
 const DRAG = get(ENV, "SLICED_DRAG", "0") == "1"
-const DRAG_LOGβ_MEAN = log(5.0)
-const DRAG_LOGβ_VAR = 0.09
+const DRAG_LOGβ_MEAN = CASES_DRAG_LOG_BETA_MEAN
+const DRAG_LOGβ_VAR = CASES_DRAG_LOG_BETA_VAR
 const L_STATE = DRAG ? 7 : 6
 const L_COORD = L_STATE
 
@@ -253,7 +253,7 @@ function main()
     println(stderr, "SlicedComparison start: case=$case_i cov=$cov_i drag=$DRAG nsamples=$NSAMPLES replicas=$REPLICA_COUNT hours=$(END_T / 3600) step=$(DELTA_T / 3600)h nsteps=$(Int(END_T ÷ DELTA_T)) nperm=$NPERM t=$(elapsed_s())s")
     flush(stderr)
 
-    forces = DRAG ? (EARTH_FM_WITH_J2_TUPLE..., SimpleDragForce(1e-10, 6771e3, 8e4)) :
+    forces = DRAG ? (EARTH_FM_WITH_J2_TUPLE..., SimpleDragForce(CASES_DRAG_RHO0, CASES_DRAG_R0, CASES_DRAG_H)) :
         EARTH_FM_WITH_J2_TUPLE
     fm = ForceModel(GM_EARTH, forces, Val(true))
     fmk = ForceModel(GM_EARTH, forces, Val(false))
