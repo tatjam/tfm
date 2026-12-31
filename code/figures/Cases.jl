@@ -7,6 +7,7 @@ using LinearAlgebra
 using SatelliteToolbox
 using Distributions
 using JSON
+import CairoMakie
 
 include("Utils.jl")
 
@@ -66,15 +67,29 @@ end
 
 function main()
     CairoMakie.activate!(type = "pdf")
-    # CairoMakie.activate!(type = "png")
-    # GLMakie.activate!()
-    for case_i = 1:length(CASES_MEAN_MEE)
+    ncases = length(CASES_MEAN_MEE)
+    nmats = length(CASES_COV_RTN_SCALED)
+
+    fig = Figure(size = (1900, 2050), figure_padding = 30)
+
+    Legend(
+        fig[0, 1:nmats],
+        [LineElement(color = :black, linewidth = 3), LineElement(color = :red, linewidth = 3)],
+        ["Original", "Tras 10 min"];
+        orientation = :horizontal,
+        labelsize = 36,
+        framevisible = false,
+        patchsize = (45, 20),
+        colgap = 40,
+    )
+
+    for case_i = 1:ncases
         case_name = CASES_DATA["orbits"][case_i]["name"]
-        for mat_i = 1:length(CASES_COV_RTN_SCALED)
-            fig = Figure(size = (600, 600))
+        row = 2 * case_i - 1
+        for mat_i = 1:nmats
             ax3 = Axis3(
-                fig[1, 1],
-                title = "Caso $case_name, matriz $mat_i",
+                fig[row, mat_i],
+                title = "$case_name, matriz $mat_i",
                 xlabel = "x [km]",
                 ylabel = "y [km]",
                 zlabel = "z [km]",
@@ -82,22 +97,35 @@ function main()
                 xgridcolor = :gray,
                 ygridcolor = :gray,
                 zgridcolor = :gray,
+                titlesize = 34,
+                xlabelsize = 28,
+                ylabelsize = 28,
+                zlabelsize = 28,
+                xticklabelsize = 23,
+                yticklabelsize = 23,
+                zticklabelsize = 23,
             )
-
 
             μ = CASES_MEAN_MEE[case_i]
             Σ, R_eci2rtn = case_covariance(μ, CASES_COV_RTN_SCALED[mat_i])
 
-            plot_ellipsoid_and_displaced!(ax3, Σ, R_eci2rtn, dt = 600)
-
-            save("../../writeup/img/orbitaluncertainty/case_$(case_i)_$(mat_i).pdf", fig)
-            # save("../../writeup/img/orbitaluncertainty/case_$(case_i)_$(mat_i).png", fig)
-            # display(fig)
+            plot_ellipsoid_and_displaced!(
+                ax3,
+                Σ,
+                R_eci2rtn,
+                dt = 600;
+                fontsize = 30,
+                showlegend = false,
+            )
         end
     end
+    for row in (2, 4)
+        rowsize!(fig.layout, row, 15)
+    end
+
+    save("../../writeup/img/orbitaluncertainty/cases.pdf", fig)
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__
-    include("Utils.jl")
     main()
 end

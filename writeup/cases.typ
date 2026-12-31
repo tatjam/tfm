@@ -68,18 +68,8 @@ $
   #list(..cases.covariances.map(o => o.description))
 ]
 
-#let case-figure(i, j) = image(
-  "img/orbitaluncertainty/case_" + str(i) + "_" + str(j) + ".pdf",
-  width: 100%,
-)
-
 #figure(
-  grid(
-    columns: (1fr,) * 3,
-    row-gutter: 8pt,
-    column-gutter: 8pt,
-    ..range(1, 4).map(i => range(1, 4).map(j => case-figure(i, j))).flatten(),
-  ),
+  image("img/orbitaluncertainty/cases.pdf", width: 100%),
   caption: [Elipsoides de posición inicial y tras 10 minutos para cada caso orbital (filas: LEO, perigeo y apogeo) y cada matriz de covarianza (columnas 1, 2 y 3).],
 )
 

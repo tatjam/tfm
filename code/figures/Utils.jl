@@ -43,6 +43,9 @@ function plot_ellipsoid_and_displaced!(
     dt = 600,
     colormap = :viridis,
     alpha = 0.5,
+    fontsize = 16,
+    legendfontsize = 14,
+    showlegend = true,
 )
     Σ_rr = Σ[1:3, 1:3] .* (scale ^ 2)
     Σ_vr = Σ[4:6, 1:3] .* (scale ^ 2)
@@ -101,12 +104,15 @@ function plot_ellipsoid_and_displaced!(
 
     # Legend
     t = dt >= 3600 ? "$(round(Int, dt / 3600)) h" : "$(round(Int, dt / 60)) min"
-    axislegend(
-        ax3,
-        [LineElement(color = :black), LineElement(color = :red)],
-        ["Original", "Tras $t"];
-        position = :rt,
-    )
+    if showlegend
+        axislegend(
+            ax3,
+            [LineElement(color = :black), LineElement(color = :red)],
+            ["Original", "Tras $t"];
+            position = :rt,
+            labelsize = legendfontsize,
+        )
+    end
 
     # Frame length (covers both ellipsoids)
     L = 1.3 * max(maximum(norm.(eachcol(drs))), maximum(norm.(eachcol(drs2))))
@@ -137,7 +143,7 @@ function plot_ellipsoid_and_displaced!(
     for (k, (lbl, col)) in enumerate(zip(["R", "T", "N"], [:red, :green, :blue]))
         tip = Point3f(origin + L * Point3f(R[1:3, k]))
         lines!(ax3, Point3f[origin, tip]; color = col, linewidth = 1, overdraw = true)
-        text!(ax3, tip; text = lbl, color = col, fontsize = 16, overdraw = true)
+        text!(ax3, tip; text = lbl, color = col, fontsize = fontsize, overdraw = true)
     end
 
     # Ellipsoid projections on the walls
