@@ -8,6 +8,8 @@ using SatelliteToolbox
 using Distributions
 using JSON
 
+include("Utils.jl")
+
 const CASES_JSON_PATH =
     normpath(joinpath(@__DIR__, "..", "..", "writeup", "cases.json"))
 const CASES_DATA = JSON.parsefile(CASES_JSON_PATH)
