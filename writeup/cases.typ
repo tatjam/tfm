@@ -4,28 +4,6 @@
 #let cases = json("cases.json")
 #let orbits = cases.orbits
 
-#let fmt(v, sig: 4) = {
-  if v == 0 {
-    return "0"
-  }
-  let av = calc.abs(v)
-  if calc.fract(v) == 0 and av >= 1 and av < 1e7 {
-    return str(v)
-  }
-  if av >= 1e5 or av < 1e-3 {
-    let exp = calc.floor(calc.log(av, base: 10))
-    let mant = calc.round(v / calc.pow(10, exp), digits: sig - 1)
-    if calc.abs(mant) >= 10 {
-      mant = mant / 10
-      exp = exp + 1
-    }
-    let exp-str = if exp < 0 { "-" + str(-exp) } else { str(exp) }
-    return str(mant) + "e" + exp-str
-  }
-  let dec = sig - 1 - calc.floor(calc.log(av, base: 10))
-  return str(calc.round(v, digits: dec))
-}
-
 #let cov-matrix(i) = {
   let m = cases.covariances.at(i).matrix
   table(
@@ -85,7 +63,7 @@ $
   caption: [Elipsoides de posición inicial y tras 10 minutos para cada caso orbital (filas: LEO, perigeo y apogeo) y cada matriz de covarianza (columnas 1, 2 y 3).],
 )
 
-En cualquier caso, el cuerpo central es la Tierra, asumiendo la constante gravitacional $mu = #fmt(cases.constants.mu) med "m"^3 "/s"^2$ y con perturbación gravitacional $J_2 = #fmt(cases.constants.j2)$.
+En cualquier caso, el cuerpo central es la Tierra según el estándar EGM-1996, con constante gravitacional $mu = #fmt(cases.constants.mu, sig: 10) med "m"^3 "/s"^2$ y valor $J_2 = #fmt(cases.constants.j2, sig: 9)$.
 
 Para los casos con rozamiento utilizaremos el modelo de atmósfera exponencial con densidad $rho(r) = rho_0 exp(-(r - r_0) / H)$ y coeficiente balístico $beta$, almacenando $log beta$ como variable de estado de forma que la distribución de $e^log(beta)$ no tenga masa negativa. Los parámetros del caso son muy exagerados, representando un momento de enorme actividad solar junto con un cuerpo con coeficiente balístico muy reducido. El objetivo es que el efecto sea apreciable en relativamente poco tiempo. Los parámetros son:
 

@@ -42,3 +42,35 @@
 #let D = math.upright("D")
 
 #let idx(elem, i) = $elem^((#i))$
+
+#let fmt(v, sig: 4) = {
+  if v == 0 {
+    return "0"
+  }
+  let av = calc.abs(v)
+  if calc.fract(v) == 0 and av >= 1 and av < 1e7 {
+    return str(v)
+  }
+  if av >= 1e5 or av < 1e-3 {
+    let exp = calc.floor(calc.log(av, base: 10))
+    let mant = calc.round(v / calc.pow(10, exp), digits: sig - 1)
+    if calc.abs(mant) >= 10 {
+      mant = mant / 10
+      exp = exp + 1
+    }
+    let mant-str = str(mant)
+    if mant-str.contains(".") {
+      let frac-len = mant-str.split(".").at(1).len()
+      let missing = (sig - 1) - frac-len
+      if missing > 0 {
+        mant-str = mant-str + "0" * missing
+      }
+    } else if sig > 1 {
+      mant-str = mant-str + "." + "0" * (sig - 1)
+    }
+    let exp-str = if exp < 0 { "-" + str(-exp) } else { str(exp) }
+    return mant-str + "e" + exp-str
+  }
+  let dec = sig - 1 - calc.floor(calc.log(av, base: 10))
+  return str(calc.round(v, digits: dec))
+}
