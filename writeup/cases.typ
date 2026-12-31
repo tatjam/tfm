@@ -4,6 +4,8 @@
 #import "utils.typ": *
 
 #let cases = json("cases.json")
+#pdf.attach("cases.json")
+
 #let orbits = cases.orbits
 
 #let cov-matrix(i) = {
@@ -47,7 +49,7 @@ $
   Sigma = R S med overline(Sigma) med S^TT R^TT
 $
 
-siendo $R$ la matriz que lleva de ejes RTN a inerciales, $overline(Sigma)$ las matrices de la tabla que sigue y $S = diag(r, r, r, sqrt(mu / r), sqrt(mu / r), sqrt(mu / r))$ es la matriz de escala de cada caso de estudio. Por lo tanto, solo es necesario escribir tres matrices, que se pueden llevar fácilmente a cada caso de estudio. Tenemos:
+siendo $R$ la matriz que lleva de ejes RTN a inerciales, $overline(Sigma)$ las matrices que siguen y $S = diag(r, r, r, sqrt(mu / r), sqrt(mu / r), sqrt(mu / r))$ es la matriz de escala de cada caso de estudio. Por lo tanto, solo es necesario escribir tres matrices, que se pueden llevar fácilmente a cada caso de estudio. Tenemos:
 
 $
   overline(Sigma)_1 & = script(lr((#cov-matrix(0)))), \
@@ -67,7 +69,7 @@ $
 
 En cualquier caso, el cuerpo central es la Tierra según el estándar EGM-1996, con constante gravitacional $mu = #fmt(cases.constants.mu, sig: 10) med "m"^3 "/s"^2$ y valor $J_2 = #fmt(cases.constants.j2, sig: 9)$.
 
-Para los casos con rozamiento utilizaremos el modelo de atmósfera exponencial con densidad $rho(r) = rho_0 exp(-(r - r_0) / H)$ y coeficiente balístico $beta$, almacenando $log beta$ como variable de estado de forma que la distribución de $e^log(beta)$ no tenga masa negativa. Los parámetros del caso son muy exagerados, representando un momento de enorme actividad solar junto con un cuerpo con coeficiente balístico muy reducido. El objetivo es que el efecto sea apreciable en relativamente poco tiempo. Los parámetros son:
+Para los casos con rozamiento utilizaremos el modelo de atmósfera exponencial con densidad $rho(r) = rho_0 exp(-(r - r_0) / H)$ y coeficiente balístico $beta$, almacenando $ln beta$ como variable de estado de forma que la distribución de $beta = e^ln(beta)$ no tenga masa negativa. Los parámetros del caso son muy exagerados, representando un momento de enorme actividad solar junto con un cuerpo con coeficiente balístico muy reducido. El objetivo es que el efecto sea apreciable en relativamente poco tiempo. Los parámetros son:
 
 #align(
   center,
@@ -84,32 +86,4 @@ Para los casos con rozamiento utilizaremos el modelo de atmósfera exponencial c
   ),
 )
 
-=== Distribución de partida en MEE
-
-Uno de los primeros problemas que surgen al estudiar la incertidumbre en coordenadas MEE es que la incertidumbre sobre la posición del objeto, generalmente, se da como una Gaussiana en coordenadas euclídeas. Por lo tanto, esta misma incertidumbre no es gaussiana en coordenadas MEE, y deberemos realizar algún tipo de transformación.
-
-Los métodos basados en distribuciones gaussianas necesitan una media y matriz de covarianza de partida. Para este primer caso, una opción bastante razonable es aplicar los métodos STM y UT al mapa que nos lleva de coordenadas euclídeas a MEE.
-
-Por otra parte, el método GVM parte de una distribución Gauss-Von Mises. En este caso, procederemos a partir de la gaussiana previamente obtenida, y obtendremos por ajuste de momentos la Gauss-Von Mises más cercana.
-
-==== Distribución de partida usando STM
-
-#align(
-  center,
-  table(
-    columns: (auto, auto, auto, auto),
-    inset: 5pt,
-    align: horizon,
-    table.header([*Caso*], [*Matriz 1*], [*Matriz 2*], [*Matriz 3*]),
-    [LEO], [1], [1], [1],
-    [Perigeo], [1], [1], [1],
-    [Apogeo], [1], [1], [1],
-  ),
-)
-
-
-==== Distribución de partida usando UT
-
-Al contrario del método anterior, utilizar el método UT implica la elección de los valores $alpha$, $kappa$ y $beta$. En el caso de $beta$, ya que la distribución de partida es gaussiana, tomamos $beta = 2$, que es el valor óptimo #text(red)[TODO: fuente].
-
-Estudiaremos la variación de $alpha$ y $kappa$ en los rangos $[0.0001, 1]$ y $[-3, 3]$ respectivamente, para cada caso.
+Todos estos datos se encuentran en el fichero adjunto al PDF `cases.json`.
