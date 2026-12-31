@@ -15,6 +15,11 @@ const CASES_DATA = JSON.parsefile(CASES_JSON_PATH)
 const CASES_MU = Float64(CASES_DATA["constants"]["mu"])
 const CASES_J2 = Float64(CASES_DATA["constants"]["j2"])
 
+# The JSON copies must agree with the constants actually used by the
+# propagators (GM_EARTH in ForceModel and EGM_1996_J2 in EARTH_FM_WITH_J2_TUPLE)
+@assert CASES_MU == GM_EARTH "cases.json mu=$(CASES_MU) != GM_EARTH=$(GM_EARTH)"
+@assert CASES_J2 == EGM_1996_J2 "cases.json j2=$(CASES_J2) != EGM_1996_J2=$(EGM_1996_J2)"
+
 # Mean MEE elements [p, f, g, h, k, L] for each orbit case
 const CASES_MEAN_MEE = [
     Float64.(orbit["mee"]) for orbit in CASES_DATA["orbits"]
