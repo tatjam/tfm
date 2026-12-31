@@ -69,11 +69,12 @@ function main()
     # CairoMakie.activate!(type = "png")
     # GLMakie.activate!()
     for case_i = 1:length(CASES_MEAN_MEE)
+        case_name = CASES_DATA["orbits"][case_i]["name"]
         for mat_i = 1:length(CASES_COV_RTN_SCALED)
             fig = Figure(size = (600, 600))
             ax3 = Axis3(
                 fig[1, 1],
-                title = "Caso $case_i, matriz $mat_i",
+                title = "Caso $case_name, matriz $mat_i",
                 xlabel = "x [km]",
                 ylabel = "y [km]",
                 zlabel = "z [km]",
