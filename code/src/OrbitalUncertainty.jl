@@ -47,6 +47,8 @@ export hermite_basis
 
 include("statistics/GVM.jl")
 export GaussVonMises, decanonicalize, mahalanobis, canon_mahalanobis, moment_match, resultant_to_kappa
+include("statistics/NLL.jl")
+export nll, gaussian_nll, gaussian_nll_from_q, gvm_nll
 include("propagators/GVM.jl")
 export GVMSigmaVectors, b12, gvm_propagate, run_gvm
 

@@ -214,6 +214,11 @@ function save_mahal!(d_q, name, i, dist, mc_mat)
     d = sqmahal(dist, mc_mat)
     j = METHOD_IDX[name]
     d_q[:, j, i] = quantile(vec(d), QUANTILES)
+    return d
+end
+
+function save_nll!(d_nll, name, i, dist::MvNormal, q)
+    d_nll[METHOD_IDX[name], i] = gaussian_nll_from_q(dist, q)
 end
 
 unwrap_to(L, ref) = ref + rem2pi(L - ref, RoundNearest)
@@ -227,7 +232,17 @@ end
 mahal_mee(dist::GaussVonMises, mat) = [mahalanobis(c, dist) for c in eachcol(mat)]
 
 function save_mahal_mee!(d_q, name, i, model, mat)
-    d_q[:, MEE_IDX[name], i] = quantile(mahal_mee(model, mat), QUANTILES)
+    d = mahal_mee(model, mat)
+    d_q[:, MEE_IDX[name], i] = quantile(d, QUANTILES)
+    return d
+end
+
+function save_nll_mee!(d_nll, name, i, model::MvNormal, mat, q)
+    d_nll[MEE_IDX[name], i] = gaussian_nll_from_q(model, q)
+end
+
+function save_nll_mee!(d_nll, name, i, model::GaussVonMises, mat, q)
+    d_nll[MEE_IDX[name], i] = gvm_nll(model, mat)
 end
 
 function gvm_to_eucl_mc(gvm, N)
@@ -244,6 +259,8 @@ function run_comparison(
     starting_dist_kep,
     t1,
     Δt,
+    case_i,
+    cov_i,
     outfile = "comparison.h5",
 )
     # Samples of ground-truth Monte Carlo
@@ -319,6 +336,20 @@ function run_comparison(
             (length(QUANTILES), length(MEE_METHODS), nsteps),
         )
 
+        d_nll = create_dataset(
+            f,
+            "nll",
+            Float64,
+            (length(METHODS), nsteps),
+        )
+
+        d_nll_mee = create_dataset(
+            f,
+            "nll_mee",
+            Float64,
+            (length(MEE_METHODS), nsteps),
+        )
+
         for i = 1:nsteps
             t = Δt * i
             current_ref_samples = run_monte_carlo(fm, current_ref_samples, Δt)
@@ -335,6 +366,8 @@ function run_comparison(
             d_mahal_q[:, :, i] = fill(Float32(NaN), length(QUANTILES), length(METHODS))
             d_mahal_mee[:, :, i] =
                 fill(Float32(NaN), length(QUANTILES), length(MEE_METHODS))
+            d_nll[:, i] = fill(NaN, length(METHODS))
+            d_nll_mee[:, i] = fill(NaN, length(MEE_METHODS))
 
             ut_dist = run_ut(fm, μ₀, P₀, t; equilibrate = true)
             stm_dist = run_stm(fm, μ₀, P₀, t; equilibrate = true)
@@ -438,14 +471,16 @@ function run_comparison(
                 end
             end
 
-            # Mahalanobis quantiles, Cartesian space (all methods vs. MC samples)
+            # Mahalanobis quantiles and NLL, Cartesian space (all methods vs. MC samples)
             for (name, model) in eucl_models
-                save_mahal!(d_mahal_q, name, i, model, mc_mat)
+                q = save_mahal!(d_mahal_q, name, i, model, mc_mat)
+                save_nll!(d_nll, name, i, model, q)
             end
 
-            # Mahalanobis quantiles, MEE space (MC samples converted to MEE)
+            # Mahalanobis quantiles and NLL, MEE space (MC samples converted to MEE)
             for (name, model) in mee_models
-                save_mahal_mee!(d_mahal_mee, name, i, model, mc_mat_kepler)
+                q = save_mahal_mee!(d_mahal_mee, name, i, model, mc_mat_kepler)
+                save_nll_mee!(d_nll_mee, name, i, model, mc_mat_kepler, q)
             end
 
             @info "Propagation complete" t
@@ -479,5 +514,5 @@ function main()
     # Precomputed MC moments of the Euclidean -> MEE pushforward (Cases.jl)
     starting_dist_kep = with_drag(initial_mee_distribution(case_i, cov_i); mee = true)
 
-    run_comparison(fm, fmk, starting_dist, starting_dist_kep, END_T, DELTA_T)
+    run_comparison(fm, fmk, starting_dist, starting_dist_kep, END_T, DELTA_T, case_i, cov_i)
 end

@@ -150,6 +150,43 @@ function canon_mahalanobis(z::AbstractVector, ϕ::Real, κ::Real)
     return euclid_term + ang_term
 end
 
+# log density at θ = 0 of VonMises(0, κ), stable for huge κ.  The
+# asymptotic branch avoids SpecialFunctions' AMOS error for large arguments.
+function log_vonmises_at_zero(κ)
+    if κ > 1e5
+        invκ = inv(κ)
+        series = 1 + invκ / 8 + 9 * invκ^2 / 128 +
+                 225 * invκ^3 / 3072 + 11025 * invκ^4 / 98304
+        log_besselix = -0.5 * log(2π * κ) + log(series)
+        return -log_besselix - log(2π)
+    end
+    return logpdf(VonMises(0.0, κ), 0.0)
+end
+
+"""
+    gvm_nll(dist, samples)
+
+Mean negative log-likelihood of a Gauss-Von Mises distribution for the sample
+columns of `samples` (each column is `[euclidean...; θ]`).  The joint density is
+the product of the Gaussian density of the Euclidean part and the conditional
+von Mises density of the angular part.
+"""
+function gvm_nll(dist::GaussVonMises, mat::AbstractMatrix)
+    n = length(dist.μ)
+    logdetA = sum(log, diag(dist.A))
+    κ = clamp(dist.κ, 1e-12, κ_MAX)
+    logvm0 = log_vonmises_at_zero(κ)
+    lp = 0.0
+    for x in eachcol(mat)
+        z = dist.A \ (x[1:(end - 1)] .- dist.μ)
+        θ = dist.α + dot(z, dist.β) + 0.5 * dot(z, dist.Γ, z)
+        δ = x[end] - θ
+        lp += -0.5 * dot(z, z) - (n / 2) * log(2π) - logdetA +
+              logvm0 - 2κ * sin(0.5 * δ)^2
+    end
+    return -lp / size(mat, 2)
+end
+
 """
     resultant_to_kappa(target)
 

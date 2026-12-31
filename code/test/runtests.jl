@@ -30,6 +30,10 @@ end
     include("test_gvm_dist.jl")
 end
 
+@testset "NLL" begin
+    include("test_nll.jl")
+end
+
 @testset "PCE" begin
     include("test_pce.jl")
 end
