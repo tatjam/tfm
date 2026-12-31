@@ -37,3 +37,7 @@ end
 @testset "Energy Test" begin
     include("test_energy_test.jl")
 end
+
+@testset "Sliced Diagnostics" begin
+    include("test_sliced.jl")
+end

@@ -60,6 +60,19 @@ export energy_metric,
     energy_metric_on_distance_matrix,
     center_distance_matrix!
 
+include("statistics/SlicedDiagnostics.jl")
+export slice_directions,
+    project,
+    wasserstein1,
+    ks_statistic,
+    sliced_wasserstein,
+    slice_panel,
+    ks_permutation_test,
+    sliced_ks_test,
+    rank_histogram,
+    moment_diagnostics,
+    compare_samples
+
 # Utils 
 EARTH_FM_NEWTON = ForceModel(GM_EARTH, (), Val(true))
 EARTH_FM_KEPLER = ForceModel(GM_EARTH, (), Val(false))
