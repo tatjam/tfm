@@ -476,14 +476,8 @@ function main()
 
     starting_dist = with_drag(MvNormal(μ, σ))
 
-    # Transform to MEE coordinates, assuming normal after the non-linear transform
-    starting_dist_kep = with_drag(ut_propagate(
-        v -> euclid_to_mee(v..., GM_EARTH),
-        μ,
-        σ,
-        α = 1e-1,
-        equilibrate = true,
-    ); mee = true)
+    # Precomputed MC moments of the Euclidean -> MEE pushforward (Cases.jl)
+    starting_dist_kep = with_drag(initial_mee_distribution(case_i, cov_i); mee = true)
 
     run_comparison(fm, fmk, starting_dist, starting_dist_kep, END_T, DELTA_T)
 end

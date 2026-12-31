@@ -264,16 +264,7 @@ function main()
 
     # Starting distributions
     starting_eucl = with_drag(MvNormal(μ_eucl, Matrix(Σ_eucl)))
-    starting_mee = with_drag(
-        ut_propagate(
-            v -> euclid_to_mee(v..., GM_EARTH),
-            μ_eucl,
-            Matrix(Σ_eucl);
-            α = 1e-1,
-            equilibrate = true,
-        );
-        mee = true,
-    )
+    starting_mee = with_drag(initial_mee_distribution(case_i, cov_i); mee = true)
     gvm0 = moment_match(starting_mee, L_COORD)
 
     # Ground truth MC, plus an independent replica as noise floor

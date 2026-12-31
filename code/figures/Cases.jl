@@ -7,6 +7,7 @@ using LinearAlgebra
 using SatelliteToolbox
 using Distributions
 using JSON
+using Random
 import CairoMakie
 
 include("Utils.jl")
@@ -63,6 +64,128 @@ function case_covariance(μ, Σ)
 
     # Bring the uncertainty to ECI
     return Symmetric(R * S * Σ * S' * R'), R
+end
+
+function _parse_json_matrix(rows)
+    return permutedims(reduce(hcat, [Float64.(row) for row in rows]))
+end
+
+const _INITIAL_MEE_DATA = get(CASES_DATA, "initial_mee", nothing)
+const CASES_INITIAL_MEE_MEAN = _INITIAL_MEE_DATA === nothing ? nothing : [
+    [Float64.(entry["mean"]) for entry in row] for
+    row in _INITIAL_MEE_DATA["moments"]
+]
+const CASES_INITIAL_MEE_COV = _INITIAL_MEE_DATA === nothing ? nothing : [
+    [_parse_json_matrix(entry["covariance"]) for entry in row] for
+    row in _INITIAL_MEE_DATA["moments"]
+]
+
+# Cached initial MEE Gaussian from Monte-Carlo moment matching of the
+# Euclidean -> MEE pushforward. The raw covariance is clamped in scaled space
+# so it is safe to build an MvNormal even when the MEE coordinates have very
+# different units/scales.
+function initial_mee_distribution(case_i::Integer, cov_i::Integer)
+    CASES_INITIAL_MEE_MEAN === nothing && error(
+        "cases.json has no initial_mee section; run regenerate_initial_mee!()",
+    )
+    μ = CASES_INITIAL_MEE_MEAN[case_i][cov_i]
+    P = CASES_INITIAL_MEE_COV[case_i][cov_i]
+    return MvNormal(μ, Matrix(equilibrated_pdm(P)))
+end
+
+const CASES_MC_SAMPLES = 10_000_000
+const CASES_MC_SEED = 20261231
+const CASES_MC_BATCH = 100_000
+
+# Estimate mean and covariance of the Euclidean -> MEE pushforward by MC.
+function simulate_initial_mee_moments(
+    μ_mee,
+    Σ_scaled;
+    nsamples = CASES_MC_SAMPLES,
+    seed = CASES_MC_SEED,
+)
+    Σ_eucl, _ = case_covariance(μ_mee, Σ_scaled)
+    μ_eucl = mee_to_euclid(μ_mee..., CASES_MU)
+    dist = MvNormal(μ_eucl, Symmetric(Matrix(Σ_eucl)))
+    rng = MersenneTwister(seed)
+
+    ref = Float64.(collect(μ_mee))
+    n = Int(nsamples)
+    batch = min(Int(CASES_MC_BATCH), n)
+    sum_d = zeros(6)
+    sum_dd = zeros(6, 6)
+    D = zeros(6, batch)
+
+    done = 0
+    while done < n
+        nb = min(batch, n - done)
+        X = rand(rng, dist, nb)
+        @inbounds for k = 1:nb
+            y = euclid_to_mee(
+                X[1, k],
+                X[2, k],
+                X[3, k],
+                X[4, k],
+                X[5, k],
+                X[6, k],
+                CASES_MU,
+            )
+            for r = 1:5
+                D[r, k] = y[r] - ref[r]
+            end
+            D[6, k] = rem2pi(y[6] - ref[6], RoundNearest)
+        end
+        Db = view(D, :, 1:nb)
+        sum_d .+= vec(sum(Db, dims = 2))
+        sum_dd .+= Db * Db'
+        done += nb
+    end
+
+    nf = Float64(n)
+    dmean = sum_d / nf
+    μ = ref .+ dmean
+    P = (sum_dd - nf * (dmean * dmean')) / (nf - 1)
+    return μ, Matrix(Symmetric((P + P') / 2))
+end
+
+function regenerate_initial_mee!(
+    path = CASES_JSON_PATH;
+    nsamples = CASES_MC_SAMPLES,
+    seed = CASES_MC_SEED,
+)
+    data = JSON.parsefile(path)
+    ncases = length(CASES_MEAN_MEE)
+    nmats = length(CASES_COV_RTN_SCALED)
+    results = Vector{Tuple{Vector{Float64},Matrix{Float64}}}(undef, ncases * nmats)
+    Threads.@threads for idx = 1:(ncases * nmats)
+        case_i = div(idx - 1, nmats) + 1
+        cov_i = mod(idx - 1, nmats) + 1
+        results[idx] = simulate_initial_mee_moments(
+            CASES_MEAN_MEE[case_i],
+            CASES_COV_RTN_SCALED[cov_i];
+            nsamples = nsamples,
+            seed = seed + idx,
+        )
+    end
+    moments = [
+        [
+            Dict(
+                "mean" => results[(case_i - 1) * nmats + cov_i][1],
+                "covariance" => results[(case_i - 1) * nmats + cov_i][2],
+            ) for cov_i = 1:nmats
+        ] for case_i = 1:ncases
+    ]
+    data["initial_mee"] = Dict(
+        "method" => "MC moment matching of Euclidean -> MEE pushforward",
+        "samples" => Int(nsamples),
+        "seed" => Int(seed),
+        "moments" => moments,
+    )
+    open(path, "w") do io
+        JSON.print(io, data, 2)
+        println(io)
+    end
+    return data["initial_mee"]
 end
 
 function main()
