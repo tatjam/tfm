@@ -26,18 +26,66 @@
   listing-index: (enabled: false),
 )
 
-= Fundamentos geométricos
+= Introducción
 
-#include "geometry.typ"
+== Conciencia Situacional Espacial (SSA) y el realismo de la incertidumbre
 
-= Mecánica geométrica
+#include "ssa.typ"
 
-#include "mechanics.typ"
+== Elementos orbitales e incertidumbre angular
 
-= Estadística
+#include "elements.typ"
 
-#include "statistics.typ"
+== Objectivos y alcanze del trabajo
 
-= Propagación de incertidumbres
+#include "objectives.typ"
 
-#include "uncertainty_propagation.typ"
+= Modelo orbital y representación de estado
+
+== Problema de Kepler
+
+#include "kepler.typ"
+
+== Perturbaciones gravitacionales
+
+#include "gravity_perturb.typ"
+
+== Perturbación del rozamiento
+
+#include "drag_perturb.typ"
+
+== Elementos equinoctiales modificados
+
+#include "mee.typ"
+
+= Métodos de propagación de incertidumbre
+
+== Monte Carlo (MC)
+
+#include "mc.typ"
+
+== Matriz de Transición de Estados (STM)
+
+#include "stm.typ"
+
+== Transformada Unscented (UT)
+
+#include "ut.typ"
+
+== Gauss Von Mises (GVM)
+
+#include "gvm.typ"
+
+= Metodología de validación
+
+== Casos de estudio
+
+#include "cases.typ"
+
+== Comparación por distancia de Mahalanobis
+
+== Comparación por distancia de Wasserstein
+
+= Resultados
+
+= Conclusiones y trabajo futuro
