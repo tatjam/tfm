@@ -211,7 +211,6 @@
     }
   ],
   "initial_mee": {
-    "method": "MC moment matching of Euclidean -> MEE pushforward",
     "moments": [
       [
         {

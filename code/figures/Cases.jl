@@ -246,7 +246,6 @@ function regenerate_initial_mee!(
         ] for case_i = 1:ncases
     ]
     data["initial_mee"] = Dict(
-        "method" => "MC moment matching of Euclidean -> MEE pushforward",
         "samples" => Int(nsamples),
         "seed" => Int(seed),
         "moments" => moments,
