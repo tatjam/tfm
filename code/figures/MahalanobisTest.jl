@@ -1,6 +1,9 @@
 # MahalanobisTest.jl (c) tatjam 2026
 # SPDX-License-Identifier: GPL-3.0-or-later
 # ---------------------------------------------
+#
+# Initial condition comes from Cases.jl (writeup/cases.json). Select the orbit
+# and covariance case with MAHALANOBIS_CASE and MAHALANOBIS_COV (both default 1).
 
 using OrbitalUncertainty
 using Distributions
@@ -10,6 +13,8 @@ using LinearAlgebra
 using Random
 using SatelliteToolbox
 using HDF5
+
+include("Cases.jl")
 
 const NSAMPLES_TRUTH = 10000
 const NSAMPLES_MC_MAPPING = 100_000
@@ -456,22 +461,26 @@ function main()
     END_T = 3600.0 * 24.0 * 4.0
     DELTA_T = 3600.0
 
+    case_i = parse(Int, get(ENV, "MAHALANOBIS_CASE", "1"))
+    cov_i = parse(Int, get(ENV, "MAHALANOBIS_COV", "1"))
+
     forces = DRAG_LOGβ_MEAN === nothing ? EARTH_FM_WITH_J2_TUPLE :
              (EARTH_FM_WITH_J2_TUPLE..., SimpleDragForce(DRAG_ρ₀, DRAG_r₀, DRAG_H))
     fm = ForceModel(GM_EARTH, forces, Val(true))
     fmk = ForceModel(GM_EARTH, forces, Val(false))
 
-    μ = [6771e3, 0, 0, 0, 10142, 0]
-    # μ = [9000e3, 0, 0, 0, 8620, 0]
-    σ = Diagonal([1e3, 1e3, 1e3, 0.02, 0.02, 0.02])
+    μ_mee = CASES_MEAN_MEE[case_i]
+    Σ_eucl, _ = case_covariance(μ_mee, CASES_COV_RTN_SCALED[cov_i])
+    μ = mee_to_euclid(μ_mee..., GM_EARTH)
+    σ = Matrix(Σ_eucl)
 
-    starting_dist = with_drag(MvNormal(μ, σ^2))
+    starting_dist = with_drag(MvNormal(μ, σ))
 
     # Transform to MEE coordinates, assuming normal after the non-linear transform
     starting_dist_kep = with_drag(ut_propagate(
         v -> euclid_to_mee(v..., GM_EARTH),
         μ,
-        σ^2,
+        σ,
         α = 1e-1,
         equilibrate = true,
     ); mee = true)

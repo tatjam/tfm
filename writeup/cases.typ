@@ -1,6 +1,30 @@
 #import "@preview/physica:0.9.8": *
 #import "utils.typ": *
 
+#let cases = json("cases.json")
+#let orbits = cases.orbits
+
+#let fmt(v) = {
+  if v == 0 {
+    "0"
+  } else if calc.fract(v) == 0 and calc.abs(v) >= 1 {
+    str(v)
+  } else {
+    repr(v)
+  }
+}
+
+#let cov-matrix(i) = {
+  let m = cases.covariances.at(i).matrix
+  table(
+    columns: m.first().len(),
+    stroke: none,
+    inset: (x: 4pt, y: 3pt),
+    align: center,
+    ..m.flatten().map(fmt),
+  )
+}
+
 Con el fin de evitar sobre-ajustar el método a un caso de estudio particular, estudiaremos tres casos con cierto realismo:
 
 - Una órbita LEO prácticamente circular.
@@ -14,13 +38,13 @@ Tenemos los siguientes elementos MEE:
     columns: (auto, auto, auto, auto),
     inset: 10pt,
     align: horizon,
-    table.header([*Coord.*], [*LEO*], [*Perigeo*], [*Apogeo*]),
-    [p (km)], [1], [2], [3],
-    [f], [1], [2], [3],
-    [g], [1], [2], [3],
-    [h], [1], [2], [3],
-    [k], [1], [2], [3],
-    [L (rad)], [1], [2], [3],
+    table.header([*Coord.*], ..orbits.map(o => [*#o.name*])),
+    [p (km)], ..orbits.map(o => fmt(o.mee.at(0) / 1000)),
+    [f], ..orbits.map(o => fmt(o.mee.at(1))),
+    [g], ..orbits.map(o => fmt(o.mee.at(2))),
+    [h], ..orbits.map(o => fmt(o.mee.at(3))),
+    [k], ..orbits.map(o => fmt(o.mee.at(4))),
+    [L (rad)], ..orbits.map(o => fmt(o.mee.at(5))),
   ),
 )
 
@@ -35,34 +59,13 @@ siendo $R$ la matriz que lleva de ejes RTN a inerciales, $overline(Sigma)$ las m
 Tenemos entonces
 
 $
-  overline(Sigma)_1 = mat(
-    , , , , , ;
-    , , , , , ;
-    , , , , , ;
-    , , , , , ;
-    , , , , , ;
-    , , , , , ;
-  )
+  overline(Sigma)_1 = lr((#cov-matrix(0)))
 $
 $
-  overline(Sigma)_2 = mat(
-    , , , , , ;
-    , , , , , ;
-    , , , , , ;
-    , , , , , ;
-    , , , , , ;
-    , , , , , ;
-  )
+  overline(Sigma)_2 = lr((#cov-matrix(1)))
 $
 $
-  overline(Sigma)_3 = mat(
-    , , , , , ;
-    , , , , , ;
-    , , , , , ;
-    , , , , , ;
-    , , , , , ;
-    , , , , , ;
-  )
+  overline(Sigma)_3 = lr((#cov-matrix(2)))
 $
 
 Los casos buscan representar, respectivamente:
@@ -73,7 +76,7 @@ Los casos buscan representar, respectivamente:
 
 #text(red)[TODO: Visualización]
 
-En cualquier caso, el cuerpo central es la Tierra, asumiendo la constante gravitacional $mu =$ y con única perturbación $J_2 =$. Consideraremos también la perturbación del rozamiento
+En cualquier caso, el cuerpo central es la Tierra, asumiendo la constante gravitacional $mu = #fmt(cases.constants.mu)^"m"^3 "/s"^2$ y con única perturbación $J_2 = #fmt(cases.constants.j2)$. Consideraremos también la perturbación del rozamiento
 
 === Distribución de partida en MEE
 

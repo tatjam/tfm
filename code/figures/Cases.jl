@@ -6,53 +6,30 @@ using OrbitalUncertainty
 using LinearAlgebra
 using SatelliteToolbox
 using Distributions
+using JSON
 
-include("Utils.jl")
+const CASES_JSON_PATH =
+    normpath(joinpath(@__DIR__, "..", "..", "writeup", "cases.json"))
+const CASES_DATA = JSON.parsefile(CASES_JSON_PATH)
 
-CASES_MEAN_MEE = [
-    [6878e3, 0.001, 0.0, 0.471, 0.0, 0],
-    [12028e3, 0, -0.74, 0.635, 0.0, 4.712],
-    [12028e3, 0, -0.74, 0.635, 0.0, 1.57],
+const CASES_MU = Float64(CASES_DATA["constants"]["mu"])
+const CASES_J2 = Float64(CASES_DATA["constants"]["j2"])
+
+# Mean MEE elements [p, f, g, h, k, L] for each orbit case
+const CASES_MEAN_MEE = [
+    Float64.(orbit["mee"]) for orbit in CASES_DATA["orbits"]
 ]
 
-# Cases in RTN coordinates, scaled by the radius and velocity of starting point
-#! format: off
-CASES_COV_RTN_SCALED = [
-    # GPS-like isotropic case, at LEO ≈ 20m and 0.02m/s
-    [
-        8.16e-12  0         0         0         0         0       ;
-        0         8.16e-12  0         0         0         0       ;
-        0         0         8.16e-12  0         0         0       ;
-        0         0         0         8.16e-12  0         0       ;
-        0         0         0         0         8.16e-12  0       ;
-        0         0         0         0         0         8.16e-12;
-    ],
-
-    # Ground observation with moderate along-track uncertainty and T-v_r and R-v_t correlation
-    [
-        1e-10   0        0      0        -5e-11  0    ;
-        0       2.5e-9   0      1.25e-9  0       0    ;
-        0       0        1e-10  0        0       0    ;
-        0       1.25e-9  0      2.5e-9   0       0    ;
-        -5e-11  0        0      0        1e-10   0    ;
-        0       0        0      0        0       1e-10;
-    ],
-
-    # Ground observation with higher along-track uncertainty and T-v_r and R-v_t correlation
-    [
-        1e-8    0        0      0        -9e-9   0   ;
-        0       1e-6     0      9e-7     0       0   ;
-        0       0        1e-8   0        0       0   ;
-        0       9e-7     0      1e-6     0       0   ;
-        -9e-9   0        0      0        1e-8    0   ;
-        0       0        0      0        0       1e-8;
-    ],
+# Covariance matrices in RTN coordinates, scaled by the radius and velocity of
+# the starting point. JSON stores them row by row, matching the Typst tables.
+const CASES_COV_RTN_SCALED = [
+    permutedims(reduce(hcat, [Float64.(row) for row in covariance["matrix"]]))
+    for covariance in CASES_DATA["covariances"]
 ]
-#! format: on
 
 function case_covariance(μ, Σ)
     # Returns both Σ and the rotation matrix from RTN->ECI
-    rv = mee_to_euclid(μ..., GM_EARTH)
+    rv = mee_to_euclid(μ..., CASES_MU)
     r = rv[1:3]
     v = rv[4:6]
 
@@ -66,7 +43,7 @@ function case_covariance(μ, Σ)
     R = [R_3x3 zeros(3, 3); zeros(3, 3) R_3x3]
 
     # Scale matrix
-    vorb = sqrt(GM_EARTH / norm(r))
+    vorb = sqrt(CASES_MU / norm(r))
     S = Diagonal([norm(r), norm(r), norm(r), vorb, vorb, vorb])
 
     # Bring the uncertainty to ECI
@@ -103,4 +80,9 @@ function main()
             # display(fig)
         end
     end
+end
+
+if abspath(PROGRAM_FILE) == @__FILE__
+    include("Utils.jl")
+    main()
 end

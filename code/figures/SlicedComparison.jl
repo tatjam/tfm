@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # ---------------------------------------------
 # Quick sliced-diagnostics comparison of propagation methods on one orbit case.
-# Self-contained: inlines the case data from Cases.jl (which pulls in CairoMakie).
+# Case data comes from Cases.jl, which reads writeup/cases.json.
 #
 # Design:
 # - Ground truth: NSAMPLES Monte Carlo propagated step by step
@@ -39,36 +39,7 @@ using Statistics
 using HDF5
 using SatelliteToolbox: GM_EARTH
 
-# ------------------------- case data (from Cases.jl) -------------------------
-CASES_MEAN_MEE = [
-    [6878e3, 0.001, 0.0, 0.471, 0.0, 0],
-    [12028e3, 0, -0.74, 0.635, 0.0, 4.712],
-    [12028e3, 0, -0.74, 0.635, 0.0, 1.57],
-]
-CASES_COV_RTN_SCALED = [
-    [8.16e-12 0 0 0 0 0; 0 8.16e-12 0 0 0 0; 0 0 8.16e-12 0 0 0;
-     0 0 0 8.16e-12 0 0; 0 0 0 0 8.16e-12 0; 0 0 0 0 0 8.16e-12],
-    [1e-10 0 0 0 -5e-11 0; 0 2.5e-9 0 1.25e-9 0 0; 0 0 1e-10 0 0 0;
-     0 1.25e-9 0 2.5e-9 0 0; -5e-11 0 0 0 1e-10 0; 0 0 0 0 0 1e-10],
-    [1e-8 0 0 0 -9e-9 0; 0 1e-6 0 9e-7 0 0; 0 0 1e-8 0 0 0;
-     0 9e-7 0 1e-6 0 0; -9e-9 0 0 0 1e-8 0; 0 0 0 0 0 1e-8],
-]
-
-function case_covariance(μ, Σ)
-    rv = mee_to_euclid(μ..., GM_EARTH)
-    r = rv[1:3]
-    v = rv[4:6]
-    n = cross(r, v)
-    t = cross(n, r)
-    ru = r / norm(r)
-    nu = n / norm(n)
-    tu = t / norm(t)
-    R_3x3 = hcat(ru, tu, nu)
-    R = [R_3x3 zeros(3, 3); zeros(3, 3) R_3x3]
-    vorb = sqrt(GM_EARTH / norm(r))
-    S = Diagonal([norm(r), norm(r), norm(r), vorb, vorb, vorb])
-    return Symmetric(R * S * Σ * S' * R'), R
-end
+include("Cases.jl")
 
 # ------------------------------- drag helpers --------------------------------
 # Same convention as MahalanobisTest.jl: the extra log-beta dimension is last in
