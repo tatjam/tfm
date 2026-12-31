@@ -6,7 +6,6 @@
 # this matrix to update the statistical distribution
 
 using ForwardDiff
-using DiffResults
 
 """
     run_stm(p::ForceModel, dist::Distribution, Δt; reltol=1e-10, abstol=1e-10, equilibrate=false)
@@ -14,6 +13,14 @@ using DiffResults
 Propagates the dynamics of the force model and builds the state transition
 matrix (STM) by automatic differentiation. This STM, alongside the propagated
 mean, is used to update the distribution, which is returned.
+
+The mean is propagated with a plain real-valued `propagate_orbit` solve, and
+the STM comes from a separate dual-number (ForwardDiff) solve. They used to be
+computed in a single dual pass, but then the adaptive step-size controller sees
+the epsilon (Jacobian) parts in its error norm and picks a different step
+sequence than a real-only solve at the same tolerance, shifting the primal mean
+by a tolerance-coupled (and P-independent, along-track) offset. Decoupled, the
+mean is by construction exactly `propagate_orbit(mu, dt)`.
 
 With `equilibrate = true` the propagated covariance has its negative eigen
 values clamped in an scaled space (see `equilibrated_pdm`).
@@ -28,17 +35,15 @@ function run_stm(
     equilibrate = false,
 ) where {T}
 
-    dr = DiffResults.JacobianResult(μ)
-    dr = ForwardDiff.jacobian!(
-        dr,
-        x -> propagate_orbit(p, x, Δt, reltol = reltol, abstol = abstol),
+    # Real-only solve for the mean: identical to a plain propagate_orbit call.
+    μ_prop = propagate_orbit(p, μ, Δt; reltol = reltol, abstol = abstol)
+
+    # Dual-number solve for the STM: not really a jacobian, the entire integration
+    # is performed, so this is directly the state transition matrix.
+    ϕ = ForwardDiff.jacobian(
+        x -> propagate_orbit(p, x, Δt; reltol = reltol, abstol = abstol),
         μ,
     )
-
-    μ_prop = DiffResults.value(dr)
-    # Note, this is not really the jacobian as the entire integration is performed, this
-    # is directly the state transition matrix
-    ϕ = DiffResults.jacobian(dr)
 
     Pend = if equilibrate
         equilibrated_pdm(ϕ * P * ϕ')
