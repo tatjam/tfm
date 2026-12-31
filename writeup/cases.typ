@@ -4,14 +4,26 @@
 #let cases = json("cases.json")
 #let orbits = cases.orbits
 
-#let fmt(v) = {
+#let fmt(v, sig: 4) = {
   if v == 0 {
-    "0"
-  } else if calc.fract(v) == 0 and calc.abs(v) >= 1 and calc.abs(v) < 1e7 {
-    str(v)
-  } else {
-    repr(v)
+    return "0"
   }
+  let av = calc.abs(v)
+  if calc.fract(v) == 0 and av >= 1 and av < 1e7 {
+    return str(v)
+  }
+  if av >= 1e5 or av < 1e-3 {
+    let exp = calc.floor(calc.log(av, base: 10))
+    let mant = calc.round(v / calc.pow(10, exp), digits: sig - 1)
+    if calc.abs(mant) >= 10 {
+      mant = mant / 10
+      exp = exp + 1
+    }
+    let exp-str = if exp < 0 { "-" + str(-exp) } else { str(exp) }
+    return str(mant) + "e" + exp-str
+  }
+  let dec = sig - 1 - calc.floor(calc.log(av, base: 10))
+  return str(calc.round(v, digits: dec))
 }
 
 #let cov-matrix(i) = {
