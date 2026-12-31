@@ -339,7 +339,9 @@ Cell[BoxData[
       RowBox[{"{",
        RowBox[{
         RowBox[{"PDF", "[",
-         RowBox[{"dist", ",",
+         RowBox[{
+          RowBox[{"MultinormalDistribution", "[",
+           RowBox[{"mu", ",", "sigma"}], "]"}], ",",
           RowBox[{"{",
            RowBox[{"#4", ",", "#5"}], "}"}]}], "]"}], "&"}], "}"}]}], ",",
      "\[IndentingNewLine]",
@@ -376,15 +378,7 @@ Cell[BoxData[
           RowBox[{"{",
            RowBox[{"0", ",", "0"}], "}"}], ",",
           RowBox[{"{",
-           RowBox[{".3", ",", "0"}], "}"}]}], "}"}], "]"}], ",",
-       RowBox[{"Text", "[",
-        RowBox[{
-         RowBox[{"Style", "[",
-
-          RowBox[{"\"\<\!\(\*SubscriptBox[\(log\), \(G\)]\)\>\"", ",", "14", ",",
-            "Italic"}], "]"}], ",",
-         RowBox[{"{",
-          RowBox[{".15", ",", ".05"}], "}"}]}], "]"}]}], "}"}], ",",
+           RowBox[{".3", ",", "0"}], "}"}]}], "}"}], "]"}]}], "}"}], ",",
      RowBox[{"PlotRangePadding", "->",
       RowBox[{"{",
        RowBox[{
