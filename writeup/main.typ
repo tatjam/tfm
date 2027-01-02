@@ -86,15 +86,11 @@
 
 #include "mee_dist.typ"
 
-== Comparación euclídea por distancia de Mahalanobis
+== Comparación de distribuciones por NLL
 
 #include "mahalanobis.typ"
 
-== Comparación por distancia de Mahalanobis-Von Mises
-
-#include "mahalanobis_vm.typ"
-
-== Comparación euclídea por distancia de Wasserstein
+== Comparación de distribuciones por Wasserstein
 
 #include "wasserstein.typ"
 

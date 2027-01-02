@@ -42,6 +42,7 @@
 #let iid = math.op("i.i.d.")
 
 #let gauss = math.op($cal(N)$)
+#let chisquare = $cal(χ)^2$
 #let gvm = math.op($cal("GVM")$)
 
 #let D = math.upright("D")
