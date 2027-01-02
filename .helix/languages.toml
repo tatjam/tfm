@@ -1,0 +1,4 @@
+[language-server.tinymist.config]
+typstExtraArgs = ["writeup/main.typ"]
+
+
