@@ -14,7 +14,7 @@
   "orbits": [
     {
       "name": "LEO",
-      "description": "Órbita LEO prácticamente circular",
+      "description": "Órbita LEO (~500km) prácticamente circular",
       "mee": [
         6.878e6,
         0.001,
@@ -26,7 +26,7 @@
     },
     {
       "name": "Perigeo",
-      "description": "Órbita Molniya en su perigeo",
+      "description": "Órbita Molniya en su perigeo de ~534km",
       "mee": [
         1.2028e7,
         0.0,
@@ -38,7 +38,7 @@
     },
     {
       "name": "Apogeo",
-      "description": "Órbita Molniya en su apogeo",
+      "description": "Órbita Molniya en su apogeo de ~39883km",
       "mee": [
         1.2028e7,
         0.0,
